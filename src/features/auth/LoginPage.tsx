@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Wrench } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { Field, TextInput } from '../../components/Field';
 import { ApiError, rpc } from '../../lib/api';
+import { gsap, reducedMotion, useGSAP } from '../../lib/motion';
 import type { AuthMe } from '../../lib/types';
 import styles from './LoginPage.module.css';
 
@@ -18,8 +19,18 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [tampil, setTampil] = useState(false);
   const [pesanError, setPesanError] = useState('');
+  const kartuRef = useRef<HTMLFormElement>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  useGSAP(() => {
+    if (reducedMotion() || !kartuRef.current) return;
+    gsap.fromTo(
+      kartuRef.current,
+      { y: 14, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' }
+    );
+  }, { scope: kartuRef });
   const config = useQuery({
     queryKey: ['config'],
     queryFn: () => rpc<{ appName: string }>('auth.config'),
@@ -52,11 +63,17 @@ export function LoginPage() {
 
   return (
     <div className={styles.halaman}>
-      <form className={styles.kolom} onSubmit={padaKirim}>
-        <div>
-          <h1 className={styles.judul}>{config.data?.appName || 'Buku Servis'}</h1>
-          <p className={styles.subjudul}>Pencatatan perawatan motor dan mobil</p>
-        </div>
+      <div className={styles.bungkus}>
+        <form className={styles.kolom} onSubmit={padaKirim} ref={kartuRef}>
+          <div className={styles.brandHeader}>
+            <div className={styles.logoKotak} aria-hidden="true">
+              <Wrench size={20} />
+            </div>
+            <div>
+              <h1 className={styles.judul}>{config.data?.appName || 'Buku Servis'}</h1>
+              <p className={styles.subjudul}>Pencatatan perawatan motor dan mobil</p>
+            </div>
+          </div>
 
         {pesanError && <div className={styles.error} role="alert">{pesanError}</div>}
 
@@ -96,10 +113,17 @@ export function LoginPage() {
           </div>
         </Field>
 
-        <Button type="submit" penuh disabled={masuk.isPending}>
-          {masuk.isPending ? 'Masuk…' : 'Masuk'}
-        </Button>
-      </form>
+          <Button type="submit" penuh disabled={masuk.isPending}>
+            {masuk.isPending ? (
+              <>
+                <Loader2 size={17} className={styles.putar} aria-hidden="true" />
+                <span>Masuk…</span>
+              </>
+            ) : 'Masuk'}
+          </Button>
+        </form>
+        <p className={styles.catatanKaki}>Riwayat Servis · Scan Nota OCR · Jadwal Perawatan</p>
+      </div>
     </div>
   );
 }
