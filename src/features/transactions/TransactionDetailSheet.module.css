@@ -1,0 +1,89 @@
+.isi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.unit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.daftarItem {
+  border-top: 1px solid var(--line);
+}
+
+.barisItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  min-width: 0;
+}
+
+.itemKiri {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itemKanan {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.ringkasan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.barisRingkasan {
+  display: flex;
+  gap: var(--space-6);
+  justify-content: space-between;
+  min-width: 220px;
+}
+
+.total {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.nota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.foto {
+  height: 280px;
+  flex: none;
+}
+
+.aksi {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}

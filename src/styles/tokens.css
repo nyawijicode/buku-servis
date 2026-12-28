@@ -1,0 +1,40 @@
+:root {
+  --bg: #F3F5F6;
+  --surface: #FFFFFF;
+  --ink: #17212B;
+  --ink-muted: #55636F;
+  --line: #D5DCE1;
+  --line-input: #76838E;
+  --primary: #1F4E8C;
+  --primary-hover: #193F72;
+  --attention: #F2B705;
+  --success: #1E7A4C;
+  --danger: #B3261E;
+
+  --font-display: 'Barlow Semi Condensed', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  --surface-alt: #F8FAFB;
+  --hover: #EEF2F4;
+  --nav-active: #E8EEF4;
+
+  --radius-input: 6px;
+  --radius-panel: 10px;
+  --radius-chip: 6px;
+
+  --content-max: 1320px;
+  --sidebar-width: 240px;
+  --header-height: 56px;
+  --touch-min: 44px;
+  --shadow-card: 0 1px 2px rgba(23, 33, 43, 0.04);
+  --shadow-float: 0 10px 28px rgba(23, 33, 43, 0.14);
+  --bottom-bar-height: 64px;
+}

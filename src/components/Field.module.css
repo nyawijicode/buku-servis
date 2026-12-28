@@ -1,0 +1,114 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.wajib::after {
+  content: ' *';
+  color: var(--danger);
+}
+
+.control {
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 8px 12px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.control::placeholder {
+  color: #87939D;
+}
+
+.control:disabled {
+  background: #EEF2F4;
+  color: var(--ink-muted);
+}
+
+textarea.control {
+  min-height: 76px;
+  resize: vertical;
+}
+
+@media (max-width: 639px) {
+  .control {
+    font-size: 16px;
+  }
+}
+
+.moneyWrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line-input);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  overflow: hidden;
+  min-height: var(--touch-min);
+}
+
+.moneyWrap:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.moneyPrefix {
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-right: 1px solid var(--line);
+  line-height: 44px;
+}
+
+.moneyInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  padding: 8px 12px;
+  background: transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+@media (max-width: 639px) {
+  .moneyInput { font-size: 16px; }
+}
+
+.error {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--danger);
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.peringatan {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--attention);
+  background: #FFF9E6;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink);
+}

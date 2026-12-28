@@ -1,0 +1,27 @@
+.opsi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.centangbaris {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.centangbaris input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+  flex: none;
+}
+
+.aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

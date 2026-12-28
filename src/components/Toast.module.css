@@ -1,0 +1,53 @@
+.wadah {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 12px 14px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+  pointer-events: auto;
+}
+
+.sukses { border-left-color: var(--success); }
+.error { border-left-color: var(--danger); }
+
+.teks { flex: 1; }
+
+.tutup {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0;
+  min-width: 24px;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 639px) {
+  .wadah {
+    top: calc(var(--header-height) + 8px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}

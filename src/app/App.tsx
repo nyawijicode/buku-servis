@@ -1,0 +1,38 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { LoginPage } from '../features/auth/LoginPage';
+import { CategoriesPage } from '../features/categories/CategoriesPage';
+import { OcrReviewPage } from '../features/receipts/OcrReviewPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { SchedulePage } from '../features/schedule/SchedulePage';
+import { CatatPage } from '../features/transactions/CatatPage';
+import { HistoryPage } from '../features/transactions/HistoryPage';
+import { TransactionFormPage } from '../features/transactions/TransactionFormPage';
+import { VehiclesPage } from '../features/vehicles/VehiclesPage';
+import { Layout, RequireAuth } from './Layout';
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route
+        element={
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        }
+      >
+        <Route index element={<HistoryPage />} />
+        <Route path="riwayat/:id" element={<HistoryPage />} />
+        <Route path="unit" element={<VehiclesPage />} />
+        <Route path="catat" element={<CatatPage />} />
+        <Route path="catat/manual" element={<TransactionFormPage />} />
+        <Route path="catat/manual/:id" element={<TransactionFormPage />} />
+        <Route path="periksa/:notaId" element={<OcrReviewPage />} />
+        <Route path="laporan" element={<ReportsPage />} />
+        <Route path="jadwal" element={<SchedulePage />} />
+        <Route path="kategori" element={<CategoriesPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
