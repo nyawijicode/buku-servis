@@ -104,6 +104,9 @@ export interface ParsedReceipt {
     no_nota: string;
     odometer: string;
     total_nota: number | null;
+    harga_per_liter?: number | null;
+    liter?: number | null;
+    jenis_bbm?: string;
   };
   items: ParsedReceiptItem[];
   subtotal_item: number;

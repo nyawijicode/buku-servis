@@ -55,7 +55,12 @@ function parseIndonesianNumber(text) {
     s = s.replace(/\./g, '').replace(/,/g, '.');
   } else if (punyaTitik) {
     var bagianTitik = s.split('.');
-    if (bagianTitik.length > 2 || bagianTitik[bagianTitik.length - 1].length === 3) {
+    if (bagianTitik.length > 2) {
+      for (var bt = 1; bt < bagianTitik.length; bt++) {
+        if (bagianTitik[bt].length !== 3) return null;
+      }
+      s = bagianTitik.join('');
+    } else if (bagianTitik[bagianTitik.length - 1].length === 3) {
       s = bagianTitik.join('');
     }
   } else if (punyaKoma) {
@@ -144,7 +149,16 @@ function sarankanKategori_(namaItem, kategoriList) {
 function parseReceiptText(rawText, kategoriList) {
   var kategori = kategoriList || [];
   var hasil = {
-    fields: { tanggal: '', bengkel: '', no_nota: '', odometer: '', total_nota: null },
+    fields: {
+      tanggal: '',
+      bengkel: '',
+      no_nota: '',
+      odometer: '',
+      total_nota: null,
+      harga_per_liter: null,
+      liter: null,
+      jenis_bbm: ''
+    },
     items: [],
     subtotal_item: 0,
     total_cocok: false
@@ -173,13 +187,13 @@ function parseReceiptText(rawText, kategoriList) {
     }
   }
 
-  var penandaBengkel = /BENGKEL|SERVIS|WARUNG|AHASS|HONDA|YAMAHA|SUZUKI|TOYOTA|DAIHATSU|Kawasaki|MOTOR|MOBIL|AUTO|GARAGE/i;
+  var penandaBengkel = /BENGKEL|SERVIS|WARUNG|AHASS|HONDA|YAMAHA|SUZUKI|TOYOTA|DAIHATSU|Kawasaki|MOTOR|MOBIL|AUTO|GARAGE|SPBU|PERTAMINA|PERTASHOP|SHELL|VIVO/i;
   for (var c = 0; c < baris.length; c++) {
     var kandidat = baris[c];
     if (kandidat.length < 3 || kandidat.length > 80) continue;
     if (/TOTAL|JUMLAH|SUBTOTAL|NO\.?\s*NOTA|HORMAT\s+KAMI|TANDA\s+TERIMA/i.test(kandidat)) continue;
     if (/\b(JL\.?|JALAN|HP\/?WA|TELP|NO\.?\s*\d)\b/i.test(kandidat)) continue;
-    if (/\d{1,3}[.,\-]\d{3}/.test(kandidat)) continue;
+    if (!/\b(SPBU|PERTASHOP)\b/i.test(kandidat) && /\d{1,3}[.,\-]\d{3}/.test(kandidat)) continue;
     if (parseOcrDate(kandidat)) continue;
     if (penandaBengkel.test(kandidat) && /[A-Za-z]/.test(kandidat)) {
       hasil.fields.bengkel = kandidat.replace(/^[^A-Za-z0-9]+/, '').slice(0, 80);
@@ -188,7 +202,7 @@ function parseReceiptText(rawText, kategoriList) {
   }
 
   var teksGabung = baris.join('\n');
-  var nota = teksGabung.match(/(?:NO\.?\s*(?:NOTA|INVOICE|KWITANSI|STRUK|TRANSAKSI)|NOTA\s*NO\.?|NOTA|INVOICE)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i);
+  var nota = teksGabung.match(/(?:NO(?:MOR)?\.?\s*(?:NOTA|INVOICE|KWITANSI|STRUK|TRANSAKSI)|NOTA\s*NO\.?|NOTA|INVOICE)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-\/]{1,20})/i);
   if (nota) {
     var kandidatNota = nota[1].replace(/[^A-Za-z0-9\-\/]/g, '').slice(0, 24);
     if (/\d/.test(kandidatNota) && !/^(BANYAKNYA|NAMA|BARANG|HARGA|JUMLAH|TUAN|TOKO)$/i.test(kandidatNota)) {
@@ -202,19 +216,41 @@ function parseReceiptText(rawText, kategoriList) {
     if (angkaKm !== null && angkaKm > 0) hasil.fields.odometer = String(Math.round(angkaKm));
   }
 
-  var barisTotal = null;
-  for (var d = 0; d < baris.length; d++) {
-    if (/^(?:GRAND\s+TOTAL|TOTAL|JUMLAH)\b/i.test(baris[d])) barisTotal = baris[d];
+  var jenisBbmMatch = teksGabung.match(/(?:JENIS\s+BBM|PRODUK)\s*[:.]?\s*([A-Za-z0-9 ]{3,30})/i);
+  if (jenisBbmMatch) {
+    hasil.fields.jenis_bbm = jenisBbmMatch[1].trim();
   }
-  if (barisTotal) {
-    var angkaDiTotal = (barisTotal.match(/[\d.,]+/g) || [])
-      .map(parseIndonesianNumber)
-      .filter(function (n) { return n !== null && n > 0; });
-    if (angkaDiTotal.length) hasil.fields.total_nota = Math.max.apply(null, angkaDiTotal);
+
+  var hargaLiterMatch = teksGabung.match(/(?:HARGA\s*\/\s*LITER|HARGA\s+PER\s+LITER)\s*[:.]?\s*(?:Rp\.?\s*)?([\d.,]{3,12})/i);
+  if (hargaLiterMatch) {
+    var hpl = parseIndonesianNumber(hargaLiterMatch[1]);
+    if (hpl !== null && hpl >= 100) hasil.fields.harga_per_liter = Math.round(hpl);
+  }
+
+  var literMatch = teksGabung.match(/(?:^|\n)\s*(?:LITER|VOLUME)\s*[:.]?\s*([\d.,]{1,10})/i);
+  if (literMatch) {
+    var ltr = parseIndonesianNumber(literMatch[1]);
+    if (ltr !== null && ltr > 0 && ltr < 10000) hasil.fields.liter = ltr;
+  }
+
+  var angkaTotal = [];
+  for (var d = 0; d < baris.length; d++) {
+    if (/^(?:GRAND\s+TOTAL|TOTAL|JUMLAH)\b/i.test(baris[d])) {
+      var gabungTotal = baris[d];
+      if (!/\d/.test(gabungTotal) && d + 1 < baris.length) gabungTotal += ' ' + baris[d + 1];
+      if (!/\d/.test(gabungTotal) && d + 2 < baris.length) gabungTotal += ' ' + baris[d + 2];
+      var temuan = (gabungTotal.match(/[\d.,]+/g) || [])
+        .map(parseIndonesianNumber)
+        .filter(function (n) { return n !== null && n > 0; });
+      if (temuan.length) angkaTotal = temuan;
+    }
+  }
+  if (angkaTotal.length) {
+    hasil.fields.total_nota = Math.max.apply(null, angkaTotal);
   }
 
   var isiHeader = /^(NO\.?|NAMA|ITEM|BARANG|JASA|QTY|JUMLAH|HARGA|SUBTOTAL|KETERANGAN|TOTAL|GRAND|\-+=+|_+$)/i;
-  var barisBukanItem = /^(NOTA\b|BANYAKNYA|TUAN|TOKO|HORMAT|TANDA\s*TERIMA|TGL|TANGGAL|NO\.?\s*NOTA|BENGKEL|ALAMAT|JL\.?|J\.?\s+[A-Z]|JALAN|TELP|HP|WA|KARYAWAN|KASIR)/i;
+  var barisBukanItem = /^(NOTA\b|NOMOR\b|BANYAKNYA|TUAN|TOKO|HORMAT|TANDA\s*TERIMA|TGL|TANGGAL|JAM\b|NO\.?\s*NOTA|BENGKEL|SPBU\b|PERTAMINA\b|PERTASHOP\b|RUAS\b|ALAMAT|JL\.?|J\.?\s+[A-Z]|JALAN|TELP|HP|WA|KARYAWAN|KASIR|JENIS\s+BBM|HARGA\s*\/|LITER\b|TERIMA\s+KASIH|SELAMAT\s+JALAN)/i;
   var barisHargaSaja = /^(?:Rp\.?\s*)?(\d{1,3}(?:[.,\-]\d{3})+[,\-]*)$/i;
   for (var e = 0; e < baris.length && hasil.items.length < 30; e++) {
     var l = baris[e];

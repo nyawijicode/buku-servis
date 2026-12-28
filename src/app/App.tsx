@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CategoriesPage } from '../features/categories/CategoriesPage';
 import { OcrReviewPage } from '../features/receipts/OcrReviewPage';
+import { FuelCatatPage } from '../features/fuel/FuelCatatPage';
 import { FuelFormPage } from '../features/fuel/FuelFormPage';
+import { FuelOcrReviewPage } from '../features/fuel/FuelOcrReviewPage';
 import { FuelPage } from '../features/fuel/FuelPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { SchedulePage } from '../features/schedule/SchedulePage';
@@ -32,8 +34,10 @@ export function App() {
         <Route path="periksa/:notaId" element={<OcrReviewPage />} />
         <Route path="laporan" element={<ReportsPage />} />
         <Route path="bbm" element={<FuelPage />} />
-        <Route path="bbm/catat" element={<FuelFormPage />} />
+        <Route path="bbm/catat" element={<FuelCatatPage />} />
+        <Route path="bbm/catat/manual" element={<FuelFormPage />} />
         <Route path="bbm/catat/:id" element={<FuelFormPage />} />
+        <Route path="bbm/periksa/:notaId" element={<FuelOcrReviewPage />} />
         <Route path="bbm/:id" element={<FuelPage />} />
         <Route path="jadwal" element={<SchedulePage />} />
         <Route path="kategori" element={<CategoriesPage />} />

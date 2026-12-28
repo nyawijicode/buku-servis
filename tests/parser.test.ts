@@ -152,4 +152,28 @@ describe('parser nota OCR', () => {
       'KTG-17', // Jasa (Pse Laher)
     ]);
   });
+
+  it('mengurai struk SPBU dengan benar tanpa salah baca nomor SPBU sebagai nominal', () => {
+    const teks = [
+      'SPBU 54.612.45',
+      'Ruas Tol Sby-Porong Km.26 A',
+      'TELP. 031-896.7777',
+      'Selasa, 31 Desember 2013',
+      'Jam : 15:12:25',
+      'Nomor Selang : 1A',
+      'Nomor Nota : 26718',
+      'Jenis BBM : Premium',
+      'Liter : 8,40',
+      'Harga/liter : Rp. 6.500',
+      'Total : Rp. 54.600',
+    ].join('\n');
+    const hasil = parseReceiptText(teks, kategori) as any;
+    expect(hasil.fields.bengkel).toBe('SPBU 54.612.45');
+    expect(hasil.fields.tanggal).toBe('2013-12-31');
+    expect(hasil.fields.no_nota).toBe('26718');
+    expect(hasil.fields.total_nota).toBe(54600);
+    expect(hasil.fields.harga_per_liter).toBe(6500);
+    expect(hasil.fields.liter).toBe(8.4);
+    expect(hasil.fields.jenis_bbm).toBe('Premium');
+  });
 });
