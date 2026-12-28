@@ -1,6 +1,15 @@
 # Buku Servis
 
-Pencatatan perawatan motor dan mobil: React + Vite di Vercel, database Google Spreadsheet, foto nota di Google Drive, OCR lewat Google Apps Script.
+Pencatatan perawatan dan konsumsi BBM motor/mobil: React + Vite (PWA) di Vercel, database Google Spreadsheet, foto nota di Google Drive, dan OCR lewat Google Apps Script.
+
+## Fitur Utama
+
+- **Servis & Scan Nota OCR**: catat servis manual atau unggah foto nota untuk dibaca otomatis oleh Drive OCR, dengan tombol cepat *Setujui semua* atau cek per kolom.
+- **Riwayat & Konsumsi BBM**: catat pengisian BBM dengan odometer sebelumnya otomatis (dari pengisian BBM terakhir atau data servis), hitung liter otomatis dari nominal & harga BBM, perbandingan rasio **`1:X`** (`km/L`) beserta status **Irit / Normal / Boros**, upload nota, filter, konfigurasi harga BBM (`Pertalite`, `Pertamax`, `Solar`, `Dexlite`, dll.), serta cetak PDF.
+- **Unit Kendaraan**: kelola motor/mobil lengkap dengan jenis BBM dan status aktif/nonaktif.
+- **Jadwal Servis**: pemantauan unit yang mendekati atau melewati interval servis rutin (km / hari).
+- **Laporan & Cetak PDF**: ringkasan biaya per unit dan per kategori dengan ekspor PDF sesuai filter.
+- **PWA & Responsif**: dapat di-install ke layar utama HP/desktop (`public/manifest.webmanifest` & `public/sw.js`), sidebar desktop yang bisa disembunyikan, serta bottom bar mobile (`Servis · Unit · + Catat · Laporan · BBM`).
 
 ## Arsitektur
 
@@ -60,7 +69,7 @@ Tambahkan 3 **Repository Secrets** di GitHub (**Settings → Secrets and variabl
 2. Jalankan `npm run dev`. Skrip ini menyalakan **proxy lokal** di `http://127.0.0.1:3000` (`scripts/dev-proxy.mjs`, logika sama dengan `api/rpc.ts`) **dan** Vite di `http://localhost:5173`. Proxy lokal membaca cookie `HttpOnly` yang sama, jadi login dan seluruh `/api/rpc` berfungsi tanpa Vercel.
 3. Alternatif: jalankan `npm run dev:api` dan `npx vite` di terminal terpisah. Port proxy bisa diubah lewat `DEV_PROXY_PORT` (Vite mengikuti otomatis), atau arahkan Vite ke proxy lain dengan `DEV_PROXY_TARGET`.
 
-> Jika browser menampilkan error `sw.js` / `FetchEvent` di `localhost:5173`, itu service worker lama dari aplikasi lain di origin yang sama. Aplikasi ini otomatis menghapusnya dan memuat ulang sekali saat dibuka. Bila masih muncul, hapus manual lewat DevTools → **Application → Service Workers → Unregister** (atau *Clear site data*), lalu muat ulang.
+> Di mode pengembangan (`npm run dev`), service worker otomatis dibersihkan agar HMR dan `POST /api/rpc` tidak terganggu. Service worker PWA (`public/sw.js`) hanya aktif pada build produksi (`npm run build` / Vercel) dan tidak pernah men-cache `/api/*`. Bila di `localhost:5173` masih muncul error `sw.js` dari aplikasi lama, hapus manual lewat DevTools → **Application → Service Workers → Unregister** (atau *Clear site data*), lalu muat ulang.
 
 ### Login gagal meski username/password benar
 
@@ -104,10 +113,12 @@ Setelah deploy, uji di HP dan desktop:
 ## Struktur
 
 ```
+.github/workflows/        CI/CD GitHub Actions (test, typecheck, build, deploy Vercel)
 api/rpc.ts                proxy Vercel (cookie + API_SECRET)
 apps-script/              backend Apps Script (Code, auth, repo, ocr, parser, appsscript.json)
+public/                   ikon PWA, manifest.webmanifest, sw.js
 src/app/                  router, layout, providers
-src/features/             auth, vehicles, transactions, receipts, reports, categories
+src/features/             auth, vehicles, transactions, fuel, schedule, receipts, reports, categories
 src/components/           komponen UI bersama
 src/lib/                  api, format, filter, image, pdf, schemas, types, motion
 src/styles/               tokens.css, global.css

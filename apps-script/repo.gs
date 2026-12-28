@@ -213,12 +213,19 @@ function kendaraanRow_(r) {
     model: String(r.model || ''),
     tahun: String(r.tahun || ''),
     plat_nomor: String(r.plat_nomor || ''),
+    jenis_bbm: String(r.jenis_bbm || (r.jenis === 'Mobil' ? 'Pertamax' : 'Pertalite')),
     odometer_terakhir: Number(r.odometer_terakhir) || 0,
     status: String(r.status || 'Aktif'),
     catatan: String(r.catatan || ''),
     created_at: String(r.created_at || ''),
     updated_at: String(r.updated_at || '')
   };
+}
+
+function pastikanKolomHeader_(sheetName, kolomBaru) {
+  var info = headerSheet_(sheetName);
+  if (info.header.indexOf(kolomBaru) !== -1) return;
+  info.sheet.getRange(1, info.header.length + 1, 1, 1).setValues([[kolomBaru]]);
 }
 
 function vehiclesList_() {
@@ -266,6 +273,9 @@ function vehiclesSave_(ctx, p) {
       }
     }
 
+    var jenisBbm = validasiTeks_(p.jenis_bbm, 'Jenis BBM', 40, false) || (jenis === 'Mobil' ? 'Pertamax' : 'Pertalite');
+    pastikanKolomHeader_('kendaraan', 'jenis_bbm');
+
     var data = {
       jenis: jenis,
       nama_unit: namaUnit,
@@ -273,6 +283,7 @@ function vehiclesSave_(ctx, p) {
       model: validasiTeks_(p.model, 'Model', 60, false),
       tahun: tahun,
       plat_nomor: plat,
+      jenis_bbm: jenisBbm,
       odometer_terakhir: odometer,
       catatan: validasiTeks_(p.catatan, 'Catatan', 500, false),
       updated_at: isoWaktu_(new Date())
@@ -890,6 +901,432 @@ function receiptsDiscard_(ctx, p) {
     clearRow_('nota', nota.rowNumber);
     logAktivitas_(sesi, 'buang_draft_nota', 'nota', id, '');
     return { dibuang: true };
+  });
+}
+
+/* ----------------------------------- BBM ------------------------------------ */
+
+var HEADER_KONFIGURASI_BBM = ['bbm_id', 'jenis_bbm', 'harga_per_liter', 'status', 'updated_at'];
+var HEADER_RIWAYAT_BBM = [
+  'bbm_log_id', 'kendaraan_id', 'tanggal', 'jenis_bbm', 'odometer_sebelum',
+  'odometer_baru', 'jarak', 'nominal', 'harga_per_liter', 'liter',
+  'konsumsi_km_per_liter', 'spbu', 'no_nota', 'nota_id', 'catatan',
+  'status', 'request_id', 'created_by', 'created_at', 'updated_at'
+];
+
+var DEFAULT_HARGA_BBM = [
+  { bbm_id: 'BBM-01', jenis_bbm: 'Pertalite', harga_per_liter: 10000, status: 'Aktif' },
+  { bbm_id: 'BBM-02', jenis_bbm: 'Pertamax', harga_per_liter: 12100, status: 'Aktif' },
+  { bbm_id: 'BBM-03', jenis_bbm: 'Pertamax Green 95', harga_per_liter: 13000, status: 'Aktif' },
+  { bbm_id: 'BBM-04', jenis_bbm: 'Pertamax Turbo', harga_per_liter: 13500, status: 'Aktif' },
+  { bbm_id: 'BBM-05', jenis_bbm: 'Solar', harga_per_liter: 6800, status: 'Aktif' },
+  { bbm_id: 'BBM-06', jenis_bbm: 'Dexlite', harga_per_liter: 13400, status: 'Aktif' },
+  { bbm_id: 'BBM-07', jenis_bbm: 'Pertamina Dex', harga_per_liter: 13800, status: 'Aktif' }
+];
+
+function pastikanSheetAda_(sheetName, headerList) {
+  var db = getDb_();
+  var sheet = db.getSheetByName(sheetName);
+  if (!sheet && typeof db.insertSheet === 'function') {
+    sheet = db.insertSheet(sheetName);
+    sheet.getRange(1, 1, 1, headerList.length).setValues([headerList]);
+  }
+  return sheet;
+}
+
+function pastikanKonfigurasiBbm_() {
+  pastikanSheetAda_('konfigurasi_bbm', HEADER_KONFIGURASI_BBM);
+  var t = readTable_('konfigurasi_bbm');
+  if (t.rows.length > 0) return;
+  var waktu = isoWaktu_(new Date());
+  for (var i = 0; i < DEFAULT_HARGA_BBM.length; i++) {
+    var d = DEFAULT_HARGA_BBM[i];
+    insertRowByHeader_('konfigurasi_bbm', {
+      bbm_id: d.bbm_id,
+      jenis_bbm: d.jenis_bbm,
+      harga_per_liter: d.harga_per_liter,
+      status: d.status,
+      updated_at: waktu
+    });
+  }
+}
+
+function fuelConfigRow_(r) {
+  return {
+    bbm_id: String(r.bbm_id || ''),
+    jenis_bbm: String(r.jenis_bbm || ''),
+    harga_per_liter: Number(r.harga_per_liter) || 0,
+    status: String(r.status || 'Aktif'),
+    updated_at: String(r.updated_at || '')
+  };
+}
+
+function fuelConfigList_() {
+  pastikanKonfigurasiBbm_();
+  return readTable_('konfigurasi_bbm').rows.map(fuelConfigRow_);
+}
+
+function fuelConfigSave_(ctx, p) {
+  var sesi = authRequireAdmin_(ctx);
+  return withWriteLock_(function () {
+    pastikanKonfigurasiBbm_();
+    var t = readTable_('konfigurasi_bbm');
+    var id = String(p.bbm_id || '').trim();
+    var indeks = -1;
+    for (var i = 0; i < t.rows.length; i++) {
+      if (t.rows[i].bbm_id === id) indeks = i;
+    }
+    var baru = indeks === -1;
+    if (p.bbm_id && baru) apiFail_('NOT_FOUND', 'Konfigurasi BBM tidak ditemukan.');
+
+    var jenisBbm = validasiTeks_(p.jenis_bbm, 'Jenis BBM', 40, true);
+    var harga = angkaBulat_(p.harga_per_liter, 'Harga per liter', 100, 999999, false);
+    var status = p.status === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif';
+
+    for (var j = 0; j < t.rows.length; j++) {
+      if (t.rows[j].bbm_id === id) continue;
+      if (String(t.rows[j].jenis_bbm || '').toLowerCase() === jenisBbm.toLowerCase()) {
+        apiFail_('DUPLICATE', 'Jenis BBM ini sudah ada.');
+      }
+    }
+
+    var waktu = isoWaktu_(new Date());
+    var data = {
+      jenis_bbm: jenisBbm,
+      harga_per_liter: harga,
+      status: status,
+      updated_at: waktu
+    };
+    if (baru) {
+      data.bbm_id = nextId_('konfigurasi_bbm', 'bbm_id', 'BBM-', 2);
+      insertRowByHeader_('konfigurasi_bbm', data);
+    } else {
+      writeRowByHeader_('konfigurasi_bbm', t.rowNumbers[indeks], data);
+      data.bbm_id = id;
+    }
+    logAktivitas_(sesi, baru ? 'tambah_bbm' : 'ubah_harga_bbm', 'konfigurasi_bbm', data.bbm_id, jenisBbm + ' ' + harga);
+    return fuelConfigRow_(data);
+  });
+}
+
+function fuelLogRow_(r, kend) {
+  return {
+    bbm_log_id: String(r.bbm_log_id || ''),
+    kendaraan_id: String(r.kendaraan_id || ''),
+    plat_nomor: kend ? kend.plat_nomor : '',
+    nama_unit: kend ? kend.nama_unit : '',
+    jenis: kend ? kend.jenis : 'Motor',
+    tanggal: String(r.tanggal || ''),
+    jenis_bbm: String(r.jenis_bbm || ''),
+    odometer_sebelum: Number(r.odometer_sebelum) || 0,
+    odometer_baru: Number(r.odometer_baru) || 0,
+    jarak: Number(r.jarak) || 0,
+    nominal: Number(r.nominal) || 0,
+    harga_per_liter: Number(r.harga_per_liter) || 0,
+    liter: Number(r.liter) || 0,
+    konsumsi_km_per_liter: Number(r.konsumsi_km_per_liter) || 0,
+    spbu: String(r.spbu || ''),
+    no_nota: String(r.no_nota || ''),
+    nota_id: String(r.nota_id || ''),
+    catatan: String(r.catatan || ''),
+    status: String(r.status || 'Tersimpan'),
+    request_id: String(r.request_id || ''),
+    created_by: String(r.created_by || ''),
+    created_at: String(r.created_at || ''),
+    updated_at: String(r.updated_at || '')
+  };
+}
+
+function filterFuelLogs_(p) {
+  pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
+  var filter = p || {};
+  var kendaraanIds = Array.isArray(filter.kendaraan_ids) ? filter.kendaraan_ids : [];
+  var daftarKendaraan = vehiclesList_();
+  var petaKendaraan = {};
+  for (var i = 0; i < daftarKendaraan.length; i++) {
+    petaKendaraan[daftarKendaraan[i].kendaraan_id] = daftarKendaraan[i];
+  }
+  var t = readTable_('riwayat_bbm');
+  var cocok = [];
+  for (var j = 0; j < t.rows.length; j++) {
+    var r = t.rows[j];
+    var kend = petaKendaraan[String(r.kendaraan_id || '')];
+    if (!kend) continue;
+    if (String(r.status || 'Tersimpan') !== 'Tersimpan') continue;
+    if (kendaraanIds.length && kendaraanIds.indexOf(kend.kendaraan_id) === -1) continue;
+    if (filter.dari && String(r.tanggal || '') < filter.dari) continue;
+    if (filter.sampai && String(r.tanggal || '') > filter.sampai) continue;
+    if (filter.jenis && kend.jenis !== filter.jenis) continue;
+    if (filter.jenis_bbm && String(r.jenis_bbm || '') !== filter.jenis_bbm) continue;
+    cocok.push(fuelLogRow_(r, kend));
+  }
+  cocok.sort(function (a, b) {
+    if (a.tanggal !== b.tanggal) return a.tanggal > b.tanggal ? -1 : 1;
+    if (a.odometer_baru !== b.odometer_baru) return b.odometer_baru - a.odometer_baru;
+    return String(b.created_at || '') > String(a.created_at || '') ? 1 : -1;
+  });
+  return cocok;
+}
+
+function fuelList_(ctx, p) {
+  authRequireSession_(ctx);
+  var cocok = filterFuelLogs_(p);
+  var semua = p && p.all === true;
+  var pageSize = semua ? cocok.length : Math.min(Math.max(Number(p && p.pageSize) || 25, 1), 50);
+  var page = semua ? 1 : Math.max(Number(p && p.page) || 1, 1);
+  var mulai = (page - 1) * pageSize;
+
+  var totalNominal = 0;
+  var totalLiter = 0;
+  var totalJarak = 0;
+  for (var i = 0; i < cocok.length; i++) {
+    totalNominal += cocok[i].nominal;
+    totalLiter += cocok[i].liter;
+    totalJarak += cocok[i].jarak;
+  }
+  var rataRata = totalLiter > 0 ? Math.round((totalJarak / totalLiter) * 100) / 100 : 0;
+
+  return {
+    items: cocok.slice(mulai, mulai + pageSize),
+    total: cocok.length,
+    page: page,
+    pageSize: pageSize,
+    summary: {
+      total_nominal: Math.round(totalNominal),
+      total_liter: Math.round(totalLiter * 100) / 100,
+      total_jarak: Math.round(totalJarak),
+      rata_rata_km_per_liter: rataRata,
+      jumlah_pengisian: cocok.length
+    }
+  };
+}
+
+function fuelLogLengkap_(bbmLogId) {
+  pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
+  var t = readTable_('riwayat_bbm');
+  var ditemukan = null;
+  for (var i = 0; i < t.rows.length; i++) {
+    if (t.rows[i].bbm_log_id === bbmLogId) {
+      ditemukan = { row: t.rows[i], rowNumber: t.rowNumbers[i] };
+      break;
+    }
+  }
+  if (!ditemukan) apiFail_('NOT_FOUND', 'Riwayat BBM tidak ditemukan.');
+  var kend = cariKendaraan_(String(ditemukan.row.kendaraan_id || ''));
+  var nota = cariNota_(String(ditemukan.row.nota_id || ''));
+  return {
+    log: fuelLogRow_(ditemukan.row, kend),
+    kendaraan: kend,
+    nota: nota ? {
+      nota_id: String(nota.row.nota_id || ''),
+      nama_file: String(nota.row.nama_file || ''),
+      ocr_status: String(nota.row.ocr_status || '')
+    } : null
+  };
+}
+
+function fuelGet_(ctx, p) {
+  authRequireSession_(ctx);
+  var id = validasiTeks_(p.bbm_log_id, 'Riwayat BBM', 40, true);
+  return fuelLogLengkap_(id);
+}
+
+function fuelLastOdometer_(ctx, p) {
+  authRequireSession_(ctx);
+  var kendaraanId = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
+  var kend = cariKendaraan_(kendaraanId);
+  if (!kend) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+  var excludeId = String(p.exclude_bbm_log_id || '').trim();
+
+  pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
+  var t = readTable_('riwayat_bbm');
+  var terakhirBbm = null;
+  for (var i = 0; i < t.rows.length; i++) {
+    var r = t.rows[i];
+    if (r.kendaraan_id !== kendaraanId) continue;
+    if (excludeId && r.bbm_log_id === excludeId) continue;
+    if (String(r.status || 'Tersimpan') !== 'Tersimpan') continue;
+    var odo = Number(r.odometer_baru) || 0;
+    if (!terakhirBbm || String(r.tanggal || '') > terakhirBbm.tanggal ||
+        (String(r.tanggal || '') === terakhirBbm.tanggal && odo > terakhirBbm.odometer)) {
+      terakhirBbm = { odometer: odo, tanggal: String(r.tanggal || '') };
+    }
+  }
+
+  if (terakhirBbm && terakhirBbm.odometer > 0) {
+    return {
+      odometer_sebelum: terakhirBbm.odometer,
+      sumber: 'bbm',
+      tanggal_terakhir: terakhirBbm.tanggal,
+      jenis_bbm: kend.jenis_bbm
+    };
+  }
+  return {
+    odometer_sebelum: kend.odometer_terakhir || 0,
+    sumber: kend.odometer_terakhir > 0 ? 'servis' : 'kosong',
+    tanggal_terakhir: '',
+    jenis_bbm: kend.jenis_bbm
+  };
+}
+
+function fuelSave_(ctx, p) {
+  var sesi = authRequireSession_(ctx);
+  var requestId = validasiTeks_(p.request_id, 'Request ID', 80, true);
+
+  return withWriteLock_(function () {
+    pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
+    pastikanKonfigurasiBbm_();
+    var t = readTable_('riwayat_bbm');
+
+    for (var c = 0; c < t.rows.length; c++) {
+      if (t.rows[c].request_id === requestId) {
+        return {
+          fuel: fuelLogLengkap_(String(t.rows[c].bbm_log_id || '')),
+          duplicate: true
+        };
+      }
+    }
+
+    var idEdit = String(p.bbm_log_id || '').trim();
+    var indeksEdit = -1;
+    for (var i = 0; i < t.rows.length; i++) {
+      if (t.rows[i].bbm_log_id === idEdit) indeksEdit = i;
+    }
+    if ((idEdit && indeksEdit === -1) || (p.bbm_log_id && !idEdit)) {
+      apiFail_('NOT_FOUND', 'Riwayat BBM tidak ditemukan.');
+    }
+    if (indeksEdit !== -1 && String(t.rows[indeksEdit].status || '') === 'Dibatalkan') {
+      apiFail_('VALIDATION', 'Riwayat BBM yang dibatalkan tidak bisa diedit.');
+    }
+
+    var kendaraanId = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
+    var kend = cariKendaraan_(kendaraanId);
+    if (!kend) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+    if (indeksEdit === -1 && kend.status !== 'Aktif') {
+      apiFail_('VALIDATION', 'Unit tidak aktif tidak bisa dipakai untuk pengisian baru.');
+    }
+
+    var tanggal = validasiTeks_(p.tanggal, 'Tanggal', 10, true);
+    if (!tanggalValidIso_(tanggal)) apiFail_('VALIDATION', 'Format tanggal tidak valid (YYYY-MM-DD).');
+
+    var jenisBbm = validasiTeks_(p.jenis_bbm, 'Jenis BBM', 40, true);
+    var odoSebelum = angkaBulat_(p.odometer_sebelum, 'Odometer sebelumnya', 0, 9999999, false);
+    var odoBaru = angkaBulat_(p.odometer_baru, 'Odometer baru', 1, 9999999, false);
+    if (odoBaru <= odoSebelum) {
+      apiFail_('VALIDATION', 'Odometer baru harus lebih besar dari odometer sebelumnya.');
+    }
+    var jarak = odoBaru - odoSebelum;
+
+    var nominal = Number(p.nominal);
+    if (!isFinite(nominal) || nominal <= 0 || nominal > 999999999) {
+      apiFail_('VALIDATION', 'Nominal pengisian harus lebih dari 0.');
+    }
+    nominal = Math.round(nominal);
+
+    var hargaPerLiter = Number(p.harga_per_liter);
+    if (!isFinite(hargaPerLiter) || hargaPerLiter <= 0 || hargaPerLiter > 999999) {
+      apiFail_('VALIDATION', 'Harga per liter tidak valid.');
+    }
+    hargaPerLiter = Math.round(hargaPerLiter);
+
+    var liter = Math.round((nominal / hargaPerLiter) * 100) / 100;
+    if (liter <= 0) apiFail_('VALIDATION', 'Jumlah liter harus lebih dari 0.');
+    var konsumsi = Math.round((jarak / liter) * 100) / 100;
+
+    var spbu = validasiTeks_(p.spbu, 'SPBU', 120, false);
+    var noNota = validasiTeks_(p.no_nota, 'Nomor nota', 40, false);
+    var catatan = validasiTeks_(p.catatan, 'Catatan', 500, false);
+
+    var notaId = String(p.nota_id || '').trim();
+    var tNota = readTable_('nota');
+    var notaDitemukan = null;
+    if (notaId) {
+      notaDitemukan = cariNota_(notaId, tNota);
+      if (!notaDitemukan) apiFail_('NOT_FOUND', 'Foto nota tidak ditemukan.');
+      var pemilikNota = String(notaDitemukan.row.transaksi_id || '');
+      var logSekarang = indeksEdit !== -1 ? String(t.rows[indeksEdit].bbm_log_id || '') : '';
+      if (pemilikNota && pemilikNota !== logSekarang) {
+        apiFail_('VALIDATION', 'Foto nota sudah dipakai catatan lain.');
+      }
+    }
+
+    var bbmLogId = indeksEdit !== -1
+      ? String(t.rows[indeksEdit].bbm_log_id || '')
+      : nextId_('riwayat_bbm', 'bbm_log_id', 'BBM-' + hariIniIso_().replace(/-/g, '') + '-', 4);
+    var waktu = isoWaktu_(new Date());
+    var notaLamaId = indeksEdit !== -1 ? String(t.rows[indeksEdit].nota_id || '') : '';
+
+    var baris = {
+      kendaraan_id: kendaraanId,
+      tanggal: tanggal,
+      jenis_bbm: jenisBbm,
+      odometer_sebelum: odoSebelum,
+      odometer_baru: odoBaru,
+      jarak: jarak,
+      nominal: nominal,
+      harga_per_liter: hargaPerLiter,
+      liter: liter,
+      konsumsi_km_per_liter: konsumsi,
+      spbu: spbu,
+      no_nota: noNota,
+      nota_id: notaId,
+      catatan: catatan,
+      status: 'Tersimpan',
+      request_id: requestId,
+      created_by: indeksEdit !== -1 ? String(t.rows[indeksEdit].created_by || sesi.user.user_id) : sesi.user.user_id,
+      updated_at: waktu
+    };
+
+    if (indeksEdit !== -1) {
+      writeRowByHeader_('riwayat_bbm', t.rowNumbers[indeksEdit], baris);
+    } else {
+      baris.bbm_log_id = bbmLogId;
+      baris.created_at = waktu;
+      insertRowByHeader_('riwayat_bbm', baris);
+    }
+
+    if (notaDitemukan) {
+      writeRowByHeader_('nota', notaDitemukan.rowNumber, { transaksi_id: bbmLogId });
+    }
+    if (notaLamaId && notaLamaId !== notaId) {
+      var lama = cariNota_(notaLamaId);
+      if (lama) {
+        ocrHapusFoto_(String(lama.row.drive_file_id || ''));
+        clearRow_('nota', lama.rowNumber);
+      }
+    }
+
+    if (odoBaru > kend.odometer_terakhir) {
+      writeRowByHeader_('kendaraan', cariBarisKendaraan_(kendaraanId), { odometer_terakhir: odoBaru, updated_at: waktu });
+    }
+
+    logAktivitas_(sesi, indeksEdit !== -1 ? 'ubah_bbm' : 'simpan_bbm', 'riwayat_bbm', bbmLogId, jenisBbm + ' ' + liter + 'L');
+    return {
+      fuel: fuelLogLengkap_(bbmLogId),
+      duplicate: false
+    };
+  });
+}
+
+function fuelCancel_(ctx, p) {
+  var sesi = authRequireAdmin_(ctx);
+  var id = validasiTeks_(p.bbm_log_id, 'Riwayat BBM', 40, true);
+  return withWriteLock_(function () {
+    pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
+    var t = readTable_('riwayat_bbm');
+    for (var i = 0; i < t.rows.length; i++) {
+      if (t.rows[i].bbm_log_id === id) {
+        if (String(t.rows[i].status || '') !== 'Dibatalkan') {
+          writeRowByHeader_('riwayat_bbm', t.rowNumbers[i], {
+            status: 'Dibatalkan',
+            updated_at: isoWaktu_(new Date())
+          });
+          logAktivitas_(sesi, 'batalkan_bbm', 'riwayat_bbm', id, validasiTeks_(p.alasan, 'Alasan', 200, false));
+        }
+        return fuelLogLengkap_(id);
+      }
+    }
+    apiFail_('NOT_FOUND', 'Riwayat BBM tidak ditemukan.');
   });
 }
 

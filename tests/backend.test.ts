@@ -7,11 +7,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 const HEADERS: Record<string, string[]> = {
   users: ['user_id', 'username', 'password_awal', 'password_hash', 'salt', 'nama', 'role', 'status', 'terakhir_login', 'created_at'],
   sessions: ['token_hash', 'user_id', 'created_at', 'expires_at'],
-  kendaraan: ['kendaraan_id', 'jenis', 'nama_unit', 'merek', 'model', 'tahun', 'plat_nomor', 'odometer_terakhir', 'status', 'catatan', 'created_at', 'updated_at'],
+  kendaraan: ['kendaraan_id', 'jenis', 'nama_unit', 'merek', 'model', 'tahun', 'plat_nomor', 'jenis_bbm', 'odometer_terakhir', 'status', 'catatan', 'created_at', 'updated_at'],
   transaksi: ['transaksi_id', 'kendaraan_id', 'tanggal', 'odometer', 'bengkel', 'no_nota', 'subtotal', 'diskon', 'biaya_lain', 'total', 'catatan', 'sumber', 'nota_id', 'status', 'request_id', 'created_by', 'created_at', 'updated_at'],
   detail_transaksi: ['detail_id', 'transaksi_id', 'kategori_id', 'nama_item', 'qty', 'satuan', 'harga_satuan', 'subtotal'],
   nota: ['nota_id', 'transaksi_id', 'drive_file_id', 'nama_file', 'mime_type', 'ukuran_byte', 'ocr_status', 'ocr_teks_mentah', 'uploaded_by', 'uploaded_at'],
   kategori: ['kategori_id', 'nama', 'berlaku_untuk', 'status'],
+  konfigurasi_bbm: ['bbm_id', 'jenis_bbm', 'harga_per_liter', 'status', 'updated_at'],
+  riwayat_bbm: ['bbm_log_id', 'kendaraan_id', 'tanggal', 'jenis_bbm', 'odometer_sebelum', 'odometer_baru', 'jarak', 'nominal', 'harga_per_liter', 'liter', 'konsumsi_km_per_liter', 'spbu', 'no_nota', 'nota_id', 'catatan', 'status', 'request_id', 'created_by', 'created_at', 'updated_at'],
   pengaturan: ['kunci', 'nilai', 'keterangan'],
   log_aktivitas: ['log_id', 'waktu', 'user_id', 'aksi', 'entitas', 'entitas_id', 'detail'],
 };
@@ -45,8 +47,8 @@ function buatBackend(): Backend {
   }
   sheets.users.push(['USR-001', 'admin', 'Servis#Rawat-2026', '', '', 'Admin', 'admin', 'Aktif', '', '']);
   sheets.users.push(['USR-002', 'operator', 'Servis#Operator-2026', '', '', 'Operator', 'operator', 'Aktif', '', '']);
-  sheets.kendaraan.push(['KND-001', 'Motor', 'Beat', 'Honda', 'Beat', '2024', 'B 1234 ABC', 10000, 'Aktif', '', '', '']);
-  sheets.kendaraan.push(['KND-005', 'Mobil', 'Avanza', 'Toyota', 'Avanza', '2022', 'B 9999 XYZ', 40000, 'Tidak Aktif', '', '', '']);
+  sheets.kendaraan.push(['KND-001', 'Motor', 'Beat', 'Honda', 'Beat', '2024', 'B 1234 ABC', 'Pertalite', 10000, 'Aktif', '', '', '']);
+  sheets.kendaraan.push(['KND-005', 'Mobil', 'Avanza', 'Toyota', 'Avanza', '2022', 'B 9999 XYZ', 'Pertamax', 40000, 'Tidak Aktif', '', '', '']);
   sheets.kategori.push(['KTG-01', 'Ganti oli mesin', 'Keduanya', 'Aktif']);
   sheets.kategori.push(['KTG-02', 'Rem', 'Keduanya', 'Aktif']);
   sheets.pengaturan.push(['nama_aplikasi', 'Buku Servis', '']);
@@ -399,5 +401,43 @@ describe('backend Apps Script (kontrak PRD)', () => {
     expect(be.rows('nota')).toHaveLength(0);
     expect(be.rows('sessions').some((s) => s.token_hash === 'HASH-KEDALUWARSA')).toBe(false);
     expect(be.rows('sessions').some((s) => s.token_hash === createHash('sha256').update(tokenAdmin, 'utf8').digest('hex'))).toBe(true);
+  });
+
+  it('menyimpan riwayat BBM, menghitung liter & km/L otomatis, dan mengambil odometer terakhir', () => {
+    const cfg = be.call('fuel.configList', {}, tokenAdmin);
+    expect(cfg.ok).toBe(true);
+    expect(cfg.data?.some((c: any) => c.jenis_bbm === 'Pertalite' && c.harga_per_liter === 10000)).toBe(true);
+
+    const awalOdo = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenOperator);
+    expect(awalOdo.ok).toBe(true);
+    expect(awalOdo.data?.odometer_sebelum).toBe(10000);
+    expect(awalOdo.data?.sumber).toBe('servis');
+
+    const simpan = be.call('fuel.save', {
+      request_id: 'req-bbm-1',
+      kendaraan_id: 'KND-001',
+      tanggal: '2026-12-28',
+      jenis_bbm: 'Pertalite',
+      odometer_sebelum: 10000,
+      odometer_baru: 10180,
+      nominal: 40000,
+      harga_per_liter: 10000,
+      spbu: 'SPBU 34-401',
+      no_nota: 'BBM-01',
+      catatan: '',
+    }, tokenOperator);
+    expect(simpan.ok).toBe(true);
+    expect(simpan.data?.fuel.log.jarak).toBe(180);
+    expect(simpan.data?.fuel.log.liter).toBe(4);
+    expect(simpan.data?.fuel.log.konsumsi_km_per_liter).toBe(45);
+
+    const odoBerikut = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenOperator);
+    expect(odoBerikut.data?.odometer_sebelum).toBe(10180);
+    expect(odoBerikut.data?.sumber).toBe('bbm');
+
+    const daftar = be.call('fuel.list', {}, tokenOperator);
+    expect(daftar.ok).toBe(true);
+    expect(daftar.data?.summary.total_liter).toBe(4);
+    expect(daftar.data?.summary.rata_rata_km_per_liter).toBe(45);
   });
 });

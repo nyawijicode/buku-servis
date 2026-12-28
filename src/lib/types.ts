@@ -22,6 +22,7 @@ export interface Vehicle {
   model: string;
   tahun: string;
   plat_nomor: string;
+  jenis_bbm?: string;
   odometer_terakhir: number;
   status: StatusAktif;
   catatan: string;
@@ -185,4 +186,72 @@ export interface FilterParams {
   sampai: string;
   jenis: string;
   kategori_id: string;
+}
+
+export interface FuelConfig {
+  bbm_id: string;
+  jenis_bbm: string;
+  harga_per_liter: number;
+  status: StatusAktif;
+  updated_at: string;
+}
+
+export interface FuelLog {
+  bbm_log_id: string;
+  kendaraan_id: string;
+  plat_nomor: string;
+  nama_unit: string;
+  jenis: JenisKendaraan;
+  tanggal: string;
+  jenis_bbm: string;
+  odometer_sebelum: number;
+  odometer_baru: number;
+  jarak: number;
+  nominal: number;
+  harga_per_liter: number;
+  liter: number;
+  konsumsi_km_per_liter: number;
+  spbu: string;
+  no_nota: string;
+  nota_id: string;
+  catatan: string;
+  status: 'Tersimpan' | 'Dibatalkan';
+  request_id: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FuelSummary {
+  total_nominal: number;
+  total_liter: number;
+  total_jarak: number;
+  rata_rata_km_per_liter: number;
+  jumlah_pengisian: number;
+}
+
+export interface FuelListResult {
+  items: FuelLog[];
+  total: number;
+  page: number;
+  pageSize: number;
+  summary: FuelSummary;
+}
+
+export interface FuelLogDetail {
+  log: FuelLog;
+  kendaraan: Vehicle;
+  nota: { nota_id: string; nama_file: string; ocr_status: string } | null;
+}
+
+export interface FuelLastOdometer {
+  odometer_sebelum: number;
+  sumber: 'bbm' | 'servis' | 'kosong';
+  tanggal_terakhir: string;
+  jenis_bbm: string;
+}
+
+export interface SaveFuelResult {
+  fuel: FuelLogDetail;
+  duplicate: boolean;
 }

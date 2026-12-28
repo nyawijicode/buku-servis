@@ -32,6 +32,7 @@ export const vehicleSchema = z.object({
   model: z.string().max(60),
   tahun: z.string().regex(/^\d{4}$/, 'Tahun harus 4 angka'),
   plat_nomor: z.string().trim().min(1, 'Plat nomor wajib diisi').max(20),
+  jenis_bbm: z.string().trim().max(40).optional(),
   odometer_terakhir: angka('Odometer harus angka bulat').int('Odometer harus angka bulat').min(0).max(9999999),
   catatan: z.string().max(500),
 });
@@ -45,3 +46,22 @@ export const categorySchema = z.object({
 });
 
 export type FormKategori = z.infer<typeof categorySchema>;
+
+export const fuelLogSchema = z.object({
+  kendaraan_id: z.string().min(1, 'Pilih unit kendaraan'),
+  tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal wajib diisi'),
+  jenis_bbm: z.string().trim().min(1, 'Pilih jenis BBM').max(40),
+  odometer_sebelum: angka('Odometer sebelumnya harus angka bulat').int('Odometer sebelumnya harus angka bulat').min(0).max(9999999),
+  odometer_baru: angka('Odometer baru harus angka bulat').int('Odometer baru harus angka bulat').min(1, 'Odometer baru wajib diisi').max(9999999),
+  nominal: angka('Nominal pengisian harus angka').min(1000, 'Nominal pengisian minimal Rp1.000').max(999999999),
+  harga_per_liter: angka('Harga per liter harus angka').min(100, 'Harga per liter tidak valid').max(999999),
+  spbu: z.string().max(120),
+  no_nota: z.string().max(40),
+  catatan: z.string().max(500),
+  nota_id: z.string().optional(),
+}).refine((v) => v.odometer_baru > v.odometer_sebelum, {
+  message: 'Odometer baru harus lebih besar dari odometer sebelumnya',
+  path: ['odometer_baru'],
+});
+
+export type FormBbm = z.infer<typeof fuelLogSchema>;

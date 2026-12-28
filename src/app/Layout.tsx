@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ClipboardList, CarFront, BarChart3, FolderTree, Plus,
-  LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserCircle2, CalendarClock,
+  LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserCircle2, CalendarClock, Fuel,
 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
@@ -12,7 +12,8 @@ import type { AuthMe } from '../lib/types';
 import styles from './Layout.module.css';
 
 const NAV_UTAMA = [
-  { ke: '/', label: 'Riwayat', ikon: ClipboardList, akhir: true },
+  { ke: '/', label: 'Servis', ikon: ClipboardList, akhir: true },
+  { ke: '/bbm', label: 'BBM', ikon: Fuel, akhir: false },
   { ke: '/unit', label: 'Unit', ikon: CarFront, akhir: false },
   { ke: '/jadwal', label: 'Jadwal', ikon: CalendarClock, akhir: false },
   { ke: '/laporan', label: 'Laporan', ikon: BarChart3, akhir: false },
@@ -22,6 +23,8 @@ const KUNCI_SIDEBAR = 'buku_servis_sidebar_tersembunyi';
 
 function judulHalaman(pathname: string): string {
   if (pathname === '/' || pathname.startsWith('/riwayat')) return 'Riwayat servis';
+  if (pathname.startsWith('/bbm/catat')) return 'Catat pengisian BBM';
+  if (pathname.startsWith('/bbm')) return 'Riwayat BBM';
   if (pathname.startsWith('/unit')) return 'Unit kendaraan';
   if (pathname.startsWith('/jadwal')) return 'Jadwal servis';
   if (pathname.startsWith('/laporan')) return 'Laporan';
@@ -198,17 +201,21 @@ export function Layout() {
       </div>
 
       <nav className={styles.bottomBar} aria-label="Navigasi bawah">
-        {NAV_UTAMA.slice(0, 2).map((item) => (
-          <NavLink
-            key={item.ke}
-            to={item.ke}
-            end={item.akhir}
-            className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemAktif : ''}`}
-          >
-            <item.ikon size={20} aria-hidden="true" />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemAktif : ''}`}
+        >
+          <ClipboardList size={20} aria-hidden="true" />
+          <span>Servis</span>
+        </NavLink>
+        <NavLink
+          to="/unit"
+          className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemAktif : ''}`}
+        >
+          <CarFront size={20} aria-hidden="true" />
+          <span>Unit</span>
+        </NavLink>
         <NavLink
           to="/catat"
           className={({ isActive }) => `${styles.navItem} ${styles.catatTengah} ${isActive ? styles.navItemAktif : ''}`}
@@ -224,11 +231,11 @@ export function Layout() {
           <span>Laporan</span>
         </NavLink>
         <NavLink
-          to="/jadwal"
+          to="/bbm"
           className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemAktif : ''}`}
         >
-          <CalendarClock size={20} aria-hidden="true" />
-          <span>Jadwal</span>
+          <Fuel size={20} aria-hidden="true" />
+          <span>BBM</span>
         </NavLink>
       </nav>
 

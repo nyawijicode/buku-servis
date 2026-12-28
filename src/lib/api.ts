@@ -15,6 +15,13 @@ export type RpcAction =
   | 'receipts.discard'
   | 'categories.list'
   | 'categories.save'
+  | 'fuel.configList'
+  | 'fuel.configSave'
+  | 'fuel.list'
+  | 'fuel.get'
+  | 'fuel.lastOdometer'
+  | 'fuel.save'
+  | 'fuel.cancel'
   | 'reports.summary';
 
 export class ApiError extends Error {

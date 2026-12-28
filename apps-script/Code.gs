@@ -73,6 +73,14 @@ function jalankanAksi_(action, payload, ctx) {
     case 'categories.list': authRequireSession_(ctx); return categoriesList_();
     case 'categories.save': return categoriesSave_(ctx, payload);
 
+    case 'fuel.configList': authRequireSession_(ctx); return fuelConfigList_();
+    case 'fuel.configSave': return fuelConfigSave_(ctx, payload);
+    case 'fuel.list': return fuelList_(ctx, payload);
+    case 'fuel.get': return fuelGet_(ctx, payload);
+    case 'fuel.lastOdometer': return fuelLastOdometer_(ctx, payload);
+    case 'fuel.save': return fuelSave_(ctx, payload);
+    case 'fuel.cancel': return fuelCancel_(ctx, payload);
+
     case 'reports.summary': return reportsSummary_(ctx, payload);
 
     default:

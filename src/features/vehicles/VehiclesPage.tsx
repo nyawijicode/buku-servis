@@ -13,8 +13,18 @@ import { pakaiToast } from '../../components/Toast';
 import { ApiError, rpc } from '../../lib/api';
 import { formatAngka, formatOdometer } from '../../lib/format';
 import { vehicleSchema, type FormUnit } from '../../lib/schemas';
-import type { Vehicle } from '../../lib/types';
+import type { FuelConfig, Vehicle } from '../../lib/types';
 import styles from './VehiclesPage.module.css';
+
+const DEFAULT_BBM_OPSI = [
+  'Pertalite',
+  'Pertamax',
+  'Pertamax Green 95',
+  'Pertamax Turbo',
+  'Solar',
+  'Dexlite',
+  'Pertamina Dex',
+];
 
 const DEFAULT_FORM: FormUnit = {
   jenis: 'Motor',
@@ -23,6 +33,7 @@ const DEFAULT_FORM: FormUnit = {
   model: '',
   tahun: String(new Date().getFullYear()),
   plat_nomor: '',
+  jenis_bbm: 'Pertalite',
   odometer_terakhir: 0,
   catatan: '',
 };
@@ -38,6 +49,12 @@ export function VehiclesPage() {
     queryKey: ['vehicles'],
     queryFn: () => rpc<Vehicle[]>('vehicles.list'),
   });
+  const bbmConfig = useQuery({
+    queryKey: ['fuel', 'config'],
+    queryFn: () => rpc<FuelConfig[]>('fuel.configList'),
+  });
+  const opsiBbm = (bbmConfig.data || []).filter((b) => b.status === 'Aktif').map((b) => b.jenis_bbm);
+  const daftarBbm = opsiBbm.length ? opsiBbm : DEFAULT_BBM_OPSI;
 
   const form = useForm<FormUnit>({
     resolver: zodResolver(vehicleSchema),
@@ -59,6 +76,7 @@ export function VehiclesPage() {
       model: u.model,
       tahun: u.tahun,
       plat_nomor: u.plat_nomor,
+      jenis_bbm: u.jenis_bbm || (u.jenis === 'Mobil' ? 'Pertamax' : 'Pertalite'),
       odometer_terakhir: u.odometer_terakhir,
       catatan: u.catatan,
     });
@@ -131,7 +149,7 @@ export function VehiclesPage() {
                   </span>
                 </div>
                 <span className={styles.meta}>
-                  {[u.jenis, u.merek, u.model, u.tahun].filter(Boolean).join(' · ')} · Odometer {formatOdometer(u.odometer_terakhir)}
+                  {[u.jenis, u.merek, u.model, u.tahun, u.jenis_bbm || (u.jenis === 'Mobil' ? 'Pertamax' : 'Pertalite')].filter(Boolean).join(' · ')} · Odometer {formatOdometer(u.odometer_terakhir)}
                 </span>
               </div>
               <div className={styles.barisKanan}>
@@ -177,9 +195,18 @@ export function VehiclesPage() {
               <TextInput id="model" placeholder="BeAT" {...form.register('model')} />
             </Field>
           </div>
-          <Field label="Plat nomor" htmlFor="plat_nomor" wajib error={form.formState.errors.plat_nomor?.message}>
-            <TextInput id="plat_nomor" placeholder="AB 1234 XYZ" {...form.register('plat_nomor')} />
-          </Field>
+          <div className={styles.barisForm}>
+            <Field label="Plat nomor" htmlFor="plat_nomor" wajib error={form.formState.errors.plat_nomor?.message}>
+              <TextInput id="plat_nomor" placeholder="AB 1234 XYZ" {...form.register('plat_nomor')} />
+            </Field>
+            <Field label="Jenis BBM" htmlFor="jenis_bbm" wajib error={form.formState.errors.jenis_bbm?.message}>
+              <SelectInput id="jenis_bbm" {...form.register('jenis_bbm')}>
+                {daftarBbm.map((nama) => (
+                  <option key={nama} value={nama}>{nama}</option>
+                ))}
+              </SelectInput>
+            </Field>
+          </div>
           <Field
             label="Odometer terakhir (km)"
             htmlFor="odometer_terakhir"
