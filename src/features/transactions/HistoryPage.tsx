@@ -252,54 +252,58 @@ export function HistoryPage() {
           </div>
           {daftar.data.items.map((t) => (
             <div className={styles.barisWadah} key={t.transaksi_id} data-trx={t.transaksi_id}>
-              <div className={styles.aksiGeser} aria-hidden="true">
-                <button type="button" onClick={() => navigate(`/catat/manual/${t.transaksi_id}`)}>Ubah</button>
-                {me.data?.user.role === 'admin' && (
-                  <button type="button" className={styles.batalkan} onClick={() => setBatalkanId(t.transaksi_id)}>
-                    Batalkan
-                  </button>
-                )}
-              </div>
-              <div
-                className={styles.baris}
-                data-geser
-                role="button"
-                tabIndex={0}
-                aria-label={`Lihat detail ${formatDate(t.tanggal)} ${t.plat_nomor} ${formatRupiah(t.total)}`}
-                onClick={(e) => {
-                  if ((e.currentTarget as HTMLElement).dataset.dragged === '1') return;
-                  navigate(`/riwayat/${t.transaksi_id}`);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    navigate(`/riwayat/${t.transaksi_id}`);
-                  }
-                }}
-              >
-                <div className={styles.barisAtas}>
-                  <span className={styles.tanggal}>{formatDate(t.tanggal)}</span>
-                  <ChipPlat plat={t.plat_nomor} />
-                  <span className={styles.total}>{formatRupiah(t.total)}</span>
+              <div className={styles.geserWrap}>
+                <div className={styles.aksiGeser} aria-hidden="true">
+                  <button type="button" onClick={() => navigate(`/catat/manual/${t.transaksi_id}`)}>Ubah</button>
+                  {me.data?.user.role === 'admin' && (
+                    <button type="button" className={styles.batalkan} onClick={() => setBatalkanId(t.transaksi_id)}>
+                      Batalkan
+                    </button>
+                  )}
                 </div>
-                <div className={styles.barisBawah}>
-                  <span className={styles.pekerjaan}>{t.pekerjaan || '—'}</span>
-                  <span className={styles.bengkel}>{t.bengkel || t.nama_unit}</span>
-                </div>
-                <button
-                  type="button"
-                  className={styles.menuTombol}
-                  aria-label={`Aksi transaksi ${t.transaksi_id}`}
-                  aria-expanded={menuBaris === t.transaksi_id}
+                <div
+                  className={styles.baris}
+                  data-geser
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Lihat detail ${formatDate(t.tanggal)} ${t.plat_nomor} ${formatRupiah(t.total)}`}
                   onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuBaris((s) => s === t.transaksi_id ? '' : t.transaksi_id);
+                    if ((e.currentTarget as HTMLElement).dataset.dragged === '1') return;
+                    navigate(`/riwayat/${t.transaksi_id}`);
                   }}
-                  onKeyDown={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/riwayat/${t.transaksi_id}`);
+                    }
+                  }}
                 >
-                  <MoreHorizontal size={18} />
-                </button>
+                  <div className={styles.barisAtas}>
+                    <span className={styles.tanggal}>{formatDate(t.tanggal)}</span>
+                    <ChipPlat plat={t.plat_nomor} />
+                    <span className={styles.total}>{formatRupiah(t.total)}</span>
+                  </div>
+                  <div className={styles.barisBawah}>
+                    <span className={styles.pekerjaan}>{t.pekerjaan || '—'}</span>
+                    <span className={styles.bengkel}>{t.bengkel || t.nama_unit}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.menuTombol}
+                    aria-label={`Aksi transaksi ${t.transaksi_id}`}
+                    aria-expanded={menuBaris === t.transaksi_id}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuBaris((s) => s === t.transaksi_id ? '' : t.transaksi_id);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
+                </div>
               </div>
               {menuBaris === t.transaksi_id && (
                 <div className={styles.menuBaris} role="menu" onClick={(e) => e.stopPropagation()}>

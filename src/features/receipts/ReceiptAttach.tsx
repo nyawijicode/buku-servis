@@ -28,8 +28,15 @@ export function ReceiptAttach({ notaId, namaFile, padaUbah, nonaktif }: Props) {
     if (pratinjauRef.current) URL.revokeObjectURL(pratinjauRef.current);
   }, []);
 
+  useEffect(() => {
+    if (!notaId) {
+      setPratinjau('');
+      if (pratinjauRef.current) URL.revokeObjectURL(pratinjauRef.current);
+      pratinjauRef.current = '';
+    }
+  }, [notaId]);
+
   const pilih = (sumber: 'galeri' | 'kamera') => {
-    setPratinjau('');
     if (sumber === 'galeri') galeriRef.current?.click();
     else kameraRef.current?.click();
   };
@@ -54,12 +61,12 @@ export function ReceiptAttach({ notaId, namaFile, padaUbah, nonaktif }: Props) {
       padaUbah(hasil.nota.nota_id, hasil.nota.nama_file);
       tampil('Foto nota dilampirkan.', 'sukses');
     } catch (err) {
-      tampil(err instanceof ApiError ? err.message : 'Gagal melampirkan foto nota.', 'error');
-    } finally {
-      setMuat(false);
       setPratinjau('');
       if (pratinjauRef.current) URL.revokeObjectURL(pratinjauRef.current);
       pratinjauRef.current = '';
+      tampil(err instanceof ApiError ? err.message : 'Gagal melampirkan foto nota.', 'error');
+    } finally {
+      setMuat(false);
       if (galeriRef.current) galeriRef.current.value = '';
       if (kameraRef.current) kameraRef.current.value = '';
     }

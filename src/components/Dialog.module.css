@@ -7,6 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
+  animation: dialogFade 0.16s ease-out;
 }
 
 .panel {
@@ -17,6 +18,17 @@
   border: 1px solid var(--line);
   box-shadow: var(--shadow-float);
   padding: var(--space-6);
+  animation: dialogPop 0.18s ease-out;
+}
+
+@keyframes dialogFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialogPop {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .judul {

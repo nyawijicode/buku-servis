@@ -52,7 +52,80 @@ function ekstrakDariHttp200_(err) {
   return m ? m[1].trim() : null;
 }
 
+function ocrGeminiVision_(blob) {
+  var apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!apiKey) return '';
+  var model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-3.5-flash-lite';
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+  var prompt = [
+    'Baca foto nota bengkel atau struk SPBU Indonesia ini (termasuk tulisan tangan sambung/kursif).',
+    'Kembalikan HANYA JSON valid tanpa markdown dengan struktur persis:',
+    '{',
+    '  "tanggal": "YYYY-MM-DD atau kosong jika tidak jelas",',
+    '  "bengkel": "nama bengkel / SPBU",',
+    '  "no_nota": "nomor nota jika ada",',
+    '  "odometer": "angka kilometer bulat tanpa titik jika ada",',
+    '  "total_nota": angka_total_rupiah_atau_null,',
+    '  "jenis_bbm": "Pertalite/Pertamax/Solar/Dexlite jika struk SPBU atau kosong",',
+    '  "harga_per_liter": angka_atau_null,',
+    '  "liter": angka_desimal_atau_null,',
+    '  "items": [',
+    '    { "nama_item": "nama barang/jasa", "qty": 1, "satuan": "pcs/liter/set", "harga_satuan": 0 }',
+    '  ]',
+    '}',
+    'Pastikan semua nominal rupiah berupa angka penuh (misal 240.000 menjadi 240000, 90.000 menjadi 90000).'
+  ].join('\n');
+
+  var body = {
+    contents: [{
+      parts: [
+        { text: prompt },
+        {
+          inline_data: {
+            mime_type: blob.getContentType() || 'image/jpeg',
+            data: Utilities.base64Encode(blob.getBytes())
+          }
+        }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json'
+    }
+  };
+
+  var res = UrlFetchApp.fetch(url, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(body),
+    muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) {
+    throw new Error('Gemini API (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200));
+  }
+  var json = JSON.parse(res.getContentText());
+  var teks = json && json.candidates && json.candidates[0] &&
+    json.candidates[0].content && json.candidates[0].content.parts &&
+    json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text;
+  if (!teks) return '';
+  var bersih = String(teks).replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+  var parsed = JSON.parse(bersih);
+  parsed.__gemini = true;
+  return JSON.stringify(parsed);
+}
+
 function ocrBacaTeks_(blob, namaFile) {
+  var apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (apiKey) {
+    try {
+      var hasilGemini = ocrGeminiVision_(blob);
+      if (hasilGemini) return hasilGemini;
+    } catch (err) {
+      console.warn('Gemini OCR gagal, lanjut ke Drive OCR: ' + (err && err.message ? err.message : err));
+    }
+  }
+
   var bahasa = getSetting_('ocr_bahasa') || 'id';
   var doc = null;
   try {

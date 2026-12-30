@@ -176,4 +176,25 @@ describe('parser nota OCR', () => {
     expect(hasil.fields.liter).toBe(8.4);
     expect(hasil.fields.jenis_bbm).toBe('Premium');
   });
+
+  it('mengurai JSON hasil Gemini Vision OCR termasuk saran kategori', () => {
+    const jsonGemini = JSON.stringify({
+      __gemini: true,
+      tanggal: '2026-10-29',
+      bengkel: "EDDIE'S SERVICE STATION",
+      no_nota: '',
+      odometer: '',
+      total_nota: 505000,
+      items: [
+        { nama_item: 'Oli mesin', qty: 1, satuan: 'pcs', harga_satuan: 240000 },
+        { nama_item: '1 1/2 liter oli gardan', qty: 1, satuan: 'pcs', harga_satuan: 90000 },
+      ],
+    });
+    const hasil = parseReceiptText(jsonGemini, kategori);
+    expect(hasil.fields.tanggal).toBe('2026-10-29');
+    expect(hasil.fields.bengkel).toBe("EDDIE'S SERVICE STATION");
+    expect(hasil.fields.total_nota).toBe(505000);
+    expect(hasil.items).toHaveLength(2);
+    expect(hasil.items[0].kategori_id).toBe('KTG-01');
+  });
 });

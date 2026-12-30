@@ -3,6 +3,7 @@
   inset: 0;
   background: rgba(23, 33, 43, 0.45);
   z-index: 140;
+  animation: sheetFade 0.2s ease-out;
 }
 
 .sheet {
@@ -66,6 +67,7 @@
     border-right: 0;
     border-bottom: 0;
     box-shadow: var(--shadow-float);
+    animation: sheetSlideRight 0.22s ease-out;
   }
 }
 
@@ -80,6 +82,7 @@
     border-right: 0;
     border-bottom: 0;
     padding-bottom: env(safe-area-inset-bottom);
+    animation: sheetSlideUp 0.22s ease-out;
   }
   .gagang {
     display: flex;
@@ -97,4 +100,19 @@
     border-radius: 4px;
     background: var(--line-input);
   }
+}
+
+@keyframes sheetFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sheetSlideRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes sheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
 }

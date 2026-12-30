@@ -440,4 +440,26 @@ describe('backend Apps Script (kontrak PRD)', () => {
     expect(daftar.data?.summary.total_liter).toBe(4);
     expect(daftar.data?.summary.rata_rata_km_per_liter).toBe(45);
   });
+
+  it('tetap membuat bbm_log_id baru meski ada baris tanpa ID di sheet riwayat_bbm', () => {
+    be.sheets.riwayat_bbm.push([
+      '', 'KND-001', '2026-12-27', 'Pertalite', 9800, 9900, 100, 20000, 10000, 2, 50,
+      'SPBU', '', '', '', 'Tersimpan', 'req-tanpa-id', 'USR-001', '', '',
+    ]);
+    const simpan = be.call('fuel.save', {
+      request_id: 'req-bbm-baru',
+      kendaraan_id: 'KND-001',
+      tanggal: '2026-12-28',
+      jenis_bbm: 'Pertalite',
+      odometer_sebelum: 10000,
+      odometer_baru: 10090,
+      nominal: 20000,
+      harga_per_liter: 10000,
+      spbu: 'SPBU',
+      no_nota: '',
+      catatan: '',
+    }, tokenOperator);
+    expect(simpan.ok).toBe(true);
+    expect(simpan.data?.fuel.log.bbm_log_id).toMatch(/^BBM-\d{8}-\d+$/);
+  });
 });

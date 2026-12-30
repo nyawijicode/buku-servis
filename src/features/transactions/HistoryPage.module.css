@@ -98,8 +98,12 @@
 
 .barisWadah {
   position: relative;
-  overflow: hidden;
   border-bottom: 1px solid var(--line);
+}
+
+.geserWrap {
+  position: relative;
+  overflow: hidden;
   touch-action: pan-y;
 }
 
@@ -274,7 +278,8 @@
     align-items: start;
   }
   .tabel,
-  .barisWadah {
+  .barisWadah,
+  .geserWrap {
     overflow: visible;
   }
   .tabel > .headerTabel {

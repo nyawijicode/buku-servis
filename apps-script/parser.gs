@@ -165,6 +165,53 @@ function parseReceiptText(rawText, kategoriList) {
   };
   if (!rawText || !String(rawText).trim()) return hasil;
 
+  var trimmedRaw = String(rawText).trim();
+  if (trimmedRaw.charAt(0) === '{') {
+    try {
+      var g = JSON.parse(trimmedRaw);
+      if (g && g.__gemini) {
+        hasil.fields.tanggal = parseOcrDate(String(g.tanggal || '')) || '';
+        hasil.fields.bengkel = String(g.bengkel || '').trim().slice(0, 80);
+        hasil.fields.no_nota = String(g.no_nota || '').trim().slice(0, 24);
+        hasil.fields.odometer = g.odometer ? String(g.odometer).replace(/[^\d]/g, '') : '';
+        hasil.fields.total_nota = isFinite(Number(g.total_nota)) && Number(g.total_nota) > 0
+          ? Math.round(Number(g.total_nota)) : null;
+        hasil.fields.jenis_bbm = String(g.jenis_bbm || '').trim();
+        hasil.fields.harga_per_liter = isFinite(Number(g.harga_per_liter)) && Number(g.harga_per_liter) >= 100
+          ? Math.round(Number(g.harga_per_liter)) : null;
+        hasil.fields.liter = isFinite(Number(g.liter)) && Number(g.liter) > 0
+          ? Number(g.liter) : null;
+
+        var gItems = Array.isArray(g.items) ? g.items : [];
+        for (var gi = 0; gi < gItems.length && hasil.items.length < 30; gi++) {
+          var git = gItems[gi] || {};
+          var gNama = String(git.nama_item || '').trim();
+          var gHarga = Number(git.harga_satuan);
+          var gQty = Math.max(1, Math.min(99, Math.round(Number(git.qty) || 1)));
+          if (!gNama || !isFinite(gHarga) || gHarga < 0) continue;
+          var gSaran = sarankanKategori_(gNama, kategori);
+          hasil.items.push({
+            nama_item: gNama.slice(0, 120),
+            qty: gQty,
+            satuan: String(git.satuan || 'pcs').trim().slice(0, 20) || 'pcs',
+            harga_satuan: Math.round(gHarga),
+            kategori_id: gSaran.kategori_id,
+            kategori_nama: gSaran.kategori_nama
+          });
+        }
+        for (var gf = 0; gf < hasil.items.length; gf++) {
+          hasil.subtotal_item += hasil.items[gf].qty * hasil.items[gf].harga_satuan;
+        }
+        hasil.subtotal_item = Math.round(hasil.subtotal_item);
+        hasil.total_cocok = hasil.fields.total_nota !== null && hasil.subtotal_item > 0 &&
+          hasil.fields.total_nota === hasil.subtotal_item;
+        return hasil;
+      }
+    } catch (err) {
+      // Bukan JSON Gemini yang valid; lanjut ke parser teks biasa.
+    }
+  }
+
   var baris = String(rawText)
     .replace(/\u00a0/g, ' ')
     .split(/\r?\n/)
@@ -187,7 +234,7 @@ function parseReceiptText(rawText, kategoriList) {
     }
   }
 
-  var penandaBengkel = /BENGKEL|SERVIS|WARUNG|AHASS|HONDA|YAMAHA|SUZUKI|TOYOTA|DAIHATSU|Kawasaki|MOTOR|MOBIL|AUTO|GARAGE|SPBU|PERTAMINA|PERTASHOP|SHELL|VIVO/i;
+  var penandaBengkel = /BENGKEL|SERVIS|SERVICE\s+STATION|WARUNG|AHASS|HONDA|YAMAHA|SUZUKI|TOYOTA|DAIHATSU|Kawasaki|MOTOR|MOBIL|AUTO|GARAGE|SPBU|PERTAMINA|PERTASHOP|SHELL|VIVO/i;
   for (var c = 0; c < baris.length; c++) {
     var kandidat = baris[c];
     if (kandidat.length < 3 || kandidat.length > 80) continue;

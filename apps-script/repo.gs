@@ -250,8 +250,10 @@ function vehiclesSave_(ctx, p) {
     var t = readTable_('kendaraan');
     var id = String(p.kendaraan_id || '').trim();
     var indeks = -1;
-    for (var i = 0; i < t.rows.length; i++) {
-      if (t.rows[i].kendaraan_id === id) indeks = i;
+    if (id) {
+      for (var i = 0; i < t.rows.length; i++) {
+        if (t.rows[i].kendaraan_id === id) indeks = i;
+      }
     }
     var baru = indeks === -1;
     if (p.kendaraan_id && baru) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
@@ -357,8 +359,10 @@ function categoriesSave_(ctx, p) {
     var t = readTable_('kategori');
     var id = String(p.kategori_id || '').trim();
     var indeks = -1;
-    for (var i = 0; i < t.rows.length; i++) {
-      if (t.rows[i].kategori_id === id) indeks = i;
+    if (id) {
+      for (var i = 0; i < t.rows.length; i++) {
+        if (t.rows[i].kategori_id === id) indeks = i;
+      }
     }
     var baru = indeks === -1;
     if (p.kategori_id && baru) apiFail_('NOT_FOUND', 'Kategori tidak ditemukan.');
@@ -620,8 +624,10 @@ function transactionsSave_(ctx, p) {
 
     var idEdit = String(p.transaksi_id || '').trim();
     var indeksEdit = -1;
-    for (var i = 0; i < tTrx.rows.length; i++) {
-      if (tTrx.rows[i].transaksi_id === idEdit) indeksEdit = i;
+    if (idEdit) {
+      for (var i = 0; i < tTrx.rows.length; i++) {
+        if (tTrx.rows[i].transaksi_id === idEdit) indeksEdit = i;
+      }
     }
     if ((idEdit && indeksEdit === -1) || (p.transaksi_id && !idEdit)) {
       apiFail_('NOT_FOUND', 'Transaksi tidak ditemukan.');
@@ -1189,8 +1195,10 @@ function fuelSave_(ctx, p) {
 
     var idEdit = String(p.bbm_log_id || '').trim();
     var indeksEdit = -1;
-    for (var i = 0; i < t.rows.length; i++) {
-      if (t.rows[i].bbm_log_id === idEdit) indeksEdit = i;
+    if (idEdit) {
+      for (var i = 0; i < t.rows.length; i++) {
+        if (t.rows[i].bbm_log_id === idEdit) indeksEdit = i;
+      }
     }
     if ((idEdit && indeksEdit === -1) || (p.bbm_log_id && !idEdit)) {
       apiFail_('NOT_FOUND', 'Riwayat BBM tidak ditemukan.');

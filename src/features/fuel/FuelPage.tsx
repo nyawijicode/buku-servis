@@ -225,78 +225,90 @@ export function FuelPage() {
             <span>Tanggal</span><span>Plat</span><span>BBM &amp; Odometer</span><span>Volume</span>
             <span>Perbandingan</span><span style={{ textAlign: 'right' }}>Nominal</span><span />
           </div>
-          {daftar.data.items.map((l) => {
+          {daftar.data.items.map((l, idx) => {
             const rasio = formatRasioBbm(l.konsumsi_km_per_liter, l.jenis, l.jenis_bbm);
+            const rowKey = l.bbm_log_id || `row-${idx}`;
             return (
-            <div className={styles.barisWadah} key={l.bbm_log_id}>
-              <div className={styles.aksiGeser} aria-hidden="true">
-                <button type="button" onClick={() => navigate(`/bbm/catat/${l.bbm_log_id}`)}>Ubah</button>
-                {me.data?.user.role === 'admin' && (
-                  <button type="button" className={styles.batalkan} onClick={() => setBatalkanId(l.bbm_log_id)}>
-                    Batalkan
-                  </button>
-                )}
-              </div>
-              <div
-                className={styles.baris}
-                data-geser
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  if ((e.currentTarget as HTMLElement).dataset.dragged === '1') return;
-                  navigate(`/bbm/${l.bbm_log_id}`);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    navigate(`/bbm/${l.bbm_log_id}`);
-                  }
-                }}
-              >
-                <div className={styles.barisAtas}>
-                  <span className={styles.tanggal}>{formatDate(l.tanggal)}</span>
-                  <ChipPlat plat={l.plat_nomor} />
-                  <span className={styles.total}>{formatRupiah(l.nominal)}</span>
+            <div className={styles.barisWadah} key={rowKey}>
+              <div className={styles.geserWrap}>
+                <div className={styles.aksiGeser} aria-hidden="true">
+                  <button type="button" onClick={() => navigate(`/bbm/catat/${l.bbm_log_id}`)}>Ubah</button>
+                  {me.data?.user.role === 'admin' && (
+                    <button type="button" className={styles.batalkan} onClick={() => setBatalkanId(l.bbm_log_id)}>
+                      Batalkan
+                    </button>
+                  )}
                 </div>
-                <div className={styles.barisBawah}>
-                  <span className={styles.infoUtama}>
-                    {l.jenis_bbm} · {formatAngka(l.odometer_sebelum)} → {formatAngka(l.odometer_baru)} km (+{formatAngka(l.jarak)} km)
-                  </span>
-                  <span className={styles.infoSub}>
-                    {l.liter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L · {l.nama_unit}{l.spbu ? ` · ${l.spbu}` : ''}
-                  </span>
-                </div>
-                <span className={styles.volume}>
-                  {l.liter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L
-                </span>
-                <span
-                  className={`${styles.rasioBadge} ${rasio.status ? styles[`rasio_${rasio.status}`] : ''}`}
-                  title={`${rasio.penjelasan} (${rasio.kmPerLiterTeks})`}
-                >
-                  {rasio.rasioTeks}{rasio.labelStatus ? ` · ${rasio.labelStatus}` : ''}
-                </span>
-                <button
-                  type="button"
-                  className={styles.menuTombol}
-                  aria-label={`Aksi catatan ${l.bbm_log_id}`}
-                  aria-expanded={menuBaris === l.bbm_log_id}
+                <div
+                  className={styles.baris}
+                  data-geser
+                  role="button"
+                  tabIndex={0}
                   onClick={(e) => {
-                    e.stopPropagation();
-                    setMenuBaris((s) => s === l.bbm_log_id ? '' : l.bbm_log_id);
+                    if ((e.currentTarget as HTMLElement).dataset.dragged === '1') return;
+                    navigate(`/bbm/${l.bbm_log_id}`);
                   }}
-                  onKeyDown={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/bbm/${l.bbm_log_id}`);
+                    }
+                  }}
                 >
-                  <MoreHorizontal size={18} />
-                </button>
+                  <div className={styles.barisAtas}>
+                    <span className={styles.tanggal}>{formatDate(l.tanggal)}</span>
+                    <ChipPlat plat={l.plat_nomor} />
+                    <span className={styles.total}>{formatRupiah(l.nominal)}</span>
+                  </div>
+                  <div className={styles.barisBawah}>
+                    <span className={styles.infoUtama}>
+                      {l.jenis_bbm} · {formatAngka(l.odometer_sebelum)} → {formatAngka(l.odometer_baru)} km (+{formatAngka(l.jarak)} km)
+                    </span>
+                    <span className={styles.infoSub}>
+                      {l.liter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L · {l.nama_unit}{l.spbu ? ` · ${l.spbu}` : ''}
+                    </span>
+                  </div>
+                  <span className={styles.volume}>
+                    {l.liter.toLocaleString('id-ID', { maximumFractionDigits: 2 })} L
+                  </span>
+                  <span
+                    className={`${styles.rasioBadge} ${rasio.status ? styles[`rasio_${rasio.status}`] : ''}`}
+                    title={`${rasio.penjelasan} (${rasio.kmPerLiterTeks})`}
+                  >
+                    {rasio.rasioTeks}{rasio.labelStatus ? ` · ${rasio.labelStatus}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.menuTombol}
+                    aria-label={`Aksi catatan ${rowKey}`}
+                    aria-expanded={menuBaris === rowKey}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMenuBaris((s) => s === rowKey ? '' : rowKey);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
+                </div>
               </div>
-              {menuBaris === l.bbm_log_id && (
+              {menuBaris === rowKey && (
                 <div className={styles.menuBaris} role="menu" onClick={(e) => e.stopPropagation()}>
                   <button
                     type="button"
                     role="menuitem"
                     className={styles.menuItem}
-                    onClick={() => { setMenuBaris(''); navigate(`/bbm/${l.bbm_log_id}`); }}
+                    onClick={() => {
+                      setMenuBaris('');
+                      if (!l.bbm_log_id) {
+                        tampil('ID catatan BBM kosong. Periksa kolom bbm_log_id di sheet riwayat_bbm.', 'error');
+                        return;
+                      }
+                      navigate(`/bbm/${l.bbm_log_id}`);
+                    }}
                   >
                     Detail
                   </button>
@@ -304,7 +316,10 @@ export function FuelPage() {
                     type="button"
                     role="menuitem"
                     className={styles.menuItem}
-                    onClick={() => { setMenuBaris(''); navigate(`/bbm/catat/${l.bbm_log_id}`); }}
+                    onClick={() => {
+                      setMenuBaris('');
+                      navigate(l.bbm_log_id ? `/bbm/catat/${l.bbm_log_id}` : '/bbm/catat');
+                    }}
                   >
                     Ubah
                   </button>
@@ -315,6 +330,10 @@ export function FuelPage() {
                       className={`${styles.menuItem} ${styles.menuItemDanger}`}
                       onClick={() => {
                         setMenuBaris('');
+                        if (!l.bbm_log_id) {
+                          tampil('ID catatan BBM kosong. Periksa kolom bbm_log_id di sheet riwayat_bbm.', 'error');
+                          return;
+                        }
                         setBatalkanId(l.bbm_log_id);
                       }}
                     >
