@@ -125,6 +125,7 @@ export function HistoryPage() {
           bounds: { minX: -160, maxX: 0 },
           edgeResistance: 0.9,
           allowNativeTouchScrolling: true,
+          zIndexBoost: false,
           onDragStart() { baris.dataset.dragged = '1'; },
           onRelease() {
             const buka = this.x < -60;
@@ -247,7 +248,7 @@ export function HistoryPage() {
       {daftar.isSuccess && daftar.data.items.length > 0 && (
         <div className={styles.tabel} ref={daftarRef}>
           <div className={styles.headerTabel} aria-hidden="true">
-            <span>Tanggal</span><span>Plat</span><span>Pekerjaan</span><span>Bengkel</span>
+            <span>Tanggal</span><span>Plat</span><span>Catatan</span><span>Bengkel</span>
             <span style={{ textAlign: 'right' }}>Total</span><span />
           </div>
           {daftar.data.items.map((t) => (
@@ -285,7 +286,7 @@ export function HistoryPage() {
                     <span className={styles.total}>{formatRupiah(t.total)}</span>
                   </div>
                   <div className={styles.barisBawah}>
-                    <span className={styles.pekerjaan}>{t.pekerjaan || '—'}</span>
+                    <span className={styles.pekerjaan}>{t.catatan || t.pekerjaan || '—'}</span>
                     <span className={styles.bengkel}>{t.bengkel || t.nama_unit}</span>
                   </div>
                   <button

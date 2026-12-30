@@ -97,6 +97,7 @@ export function FuelPage() {
           bounds: { minX: -160, maxX: 0 },
           edgeResistance: 0.9,
           allowNativeTouchScrolling: true,
+          zIndexBoost: false,
           onDragStart() { baris.dataset.dragged = '1'; },
           onRelease() {
             const buka = this.x < -60;
