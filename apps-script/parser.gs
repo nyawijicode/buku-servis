@@ -203,6 +203,21 @@ function parseReceiptText(rawText, kategoriList) {
           hasil.subtotal_item += hasil.items[gf].qty * hasil.items[gf].harga_satuan;
         }
         hasil.subtotal_item = Math.round(hasil.subtotal_item);
+        // Jika model terlanjur mengisi qty > 1 padahal harga_satuan sudah merupakan total baris,
+        // cek apakah jumlah dengan qty = 1 persis sama dengan total_nota.
+        if (hasil.fields.total_nota !== null && hasil.subtotal_item !== hasil.fields.total_nota) {
+          var jumlahTanpaKali = 0;
+          for (var g1 = 0; g1 < hasil.items.length; g1++) {
+            jumlahTanpaKali += hasil.items[g1].harga_satuan;
+          }
+          jumlahTanpaKali = Math.round(jumlahTanpaKali);
+          if (jumlahTanpaKali === hasil.fields.total_nota) {
+            for (var g2 = 0; g2 < hasil.items.length; g2++) {
+              hasil.items[g2].qty = 1;
+            }
+            hasil.subtotal_item = jumlahTanpaKali;
+          }
+        }
         hasil.total_cocok = hasil.fields.total_nota !== null && hasil.subtotal_item > 0 &&
           hasil.fields.total_nota === hasil.subtotal_item;
         return hasil;

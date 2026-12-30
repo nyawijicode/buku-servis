@@ -197,4 +197,23 @@ describe('parser nota OCR', () => {
     expect(hasil.items).toHaveLength(2);
     expect(hasil.items[0].kategori_id).toBe('KTG-01');
   });
+
+  it('menormalkan qty menjadi 1 jika harga_satuan sudah berupa total baris dan cocok dengan total_nota', () => {
+    const jsonGemini = JSON.stringify({
+      __gemini: true,
+      tanggal: '2026-10-29',
+      bengkel: "EDDIE'S SERVICE STATION",
+      total_nota: 505000,
+      items: [
+        { nama_item: 'Item 1', qty: 1, satuan: 'pcs', harga_satuan: 240000 },
+        { nama_item: '1 1/2 liter ...', qty: 2, satuan: 'pcs', harga_satuan: 90000 },
+        { nama_item: '2 liter ...', qty: 2, satuan: 'pcs', harga_satuan: 130000 },
+        { nama_item: 'Item 4', qty: 1, satuan: 'pcs', harga_satuan: 45000 },
+      ],
+    });
+    const hasil = parseReceiptText(jsonGemini, kategori);
+    expect(hasil.subtotal_item).toBe(505000);
+    expect(hasil.total_cocok).toBe(true);
+    expect(hasil.items.every((it) => it.qty === 1)).toBe(true);
+  });
 });

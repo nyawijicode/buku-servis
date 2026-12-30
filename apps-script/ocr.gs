@@ -59,11 +59,18 @@ function ocrGeminiVision_(blob) {
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
   var prompt = [
-    'Baca foto nota bengkel atau struk SPBU Indonesia ini (termasuk tulisan tangan sambung/kursif).',
+    'Transkripsikan foto nota bengkel atau struk SPBU Indonesia ini (termasuk tulisan tangan sambung/kursif) secara akurat.',
+    'ATURAN KETAT:',
+    '1. Baca tulisan apa adanya sesuai yang tertulis di nota. JANGAN mengarang atau mengganti dengan kata umum seperti "Filter" atau "Coolant" jika tidak tertulis.',
+    '2. Angka di kolom kanan nota bengkel (seperti 240.000, 90.000, 130.000, 45.000) adalah HARGA TOTAL BARIS tersebut, BUKAN harga satuan yang perlu dikali lagi.',
+    '3. Jika tulisan item menyebut takaran/volume seperti "1 1/2 liter ...", "2 liter ...", masukkan takaran itu ke dalam "nama_item" dan tetap isi "qty": 1 agar qty * harga_satuan tidak menjadi ganda.',
+    '4. Hanya isi "qty" > 1 jika nota secara eksplisit mencantumkan harga satuan x jumlah dan hasil kalinya sama dengan harga di kanan.',
+    '5. Pastikan semua nominal rupiah berupa angka penuh tanpa titik/koma (contoh: 240.000 -> 240000, 90.000 -> 90000, 505.000 -> 505000) dan jumlah seluruh item cocok dengan total nota.',
+    '',
     'Kembalikan HANYA JSON valid tanpa markdown dengan struktur persis:',
     '{',
     '  "tanggal": "YYYY-MM-DD atau kosong jika tidak jelas",',
-    '  "bengkel": "nama bengkel / SPBU",',
+    '  "bengkel": "nama bengkel / SPBU lengkap sesuai kop nota",',
     '  "no_nota": "nomor nota jika ada",',
     '  "odometer": "angka kilometer bulat tanpa titik jika ada",',
     '  "total_nota": angka_total_rupiah_atau_null,',
@@ -71,10 +78,9 @@ function ocrGeminiVision_(blob) {
     '  "harga_per_liter": angka_atau_null,',
     '  "liter": angka_desimal_atau_null,',
     '  "items": [',
-    '    { "nama_item": "nama barang/jasa", "qty": 1, "satuan": "pcs/liter/set", "harga_satuan": 0 }',
+    '    { "nama_item": "teks item sesuai tulisan di nota", "qty": 1, "satuan": "pcs/liter/set", "harga_satuan": 0 }',
     '  ]',
-    '}',
-    'Pastikan semua nominal rupiah berupa angka penuh (misal 240.000 menjadi 240000, 90.000 menjadi 90000).'
+    '}'
   ].join('\n');
 
   var body = {
