@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { setPageMeta } from "../../lib/seo";
 import {
   ArrowRight,
   CalendarClock,
@@ -63,6 +65,14 @@ const FITUR = [
 ];
 
 export function LandingPage() {
+  useEffect(() => {
+    setPageMeta({
+      title: "Buku Servis — Aplikasi Pencatatan Servis & Konsumsi BBM Kendaraan UMKM",
+      robots: "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+      canonical: "https://buku-servis-one.vercel.app/",
+    });
+  }, []);
+
   return (
     <div className={styles.halaman}>
       <header className={styles.navbar}>

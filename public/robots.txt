@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /login
+Disallow: /api/
+Disallow: /servis
+Disallow: /riwayat/
+Disallow: /bbm
+Disallow: /unit
+Disallow: /catat
+Disallow: /periksa/
+Disallow: /laporan
+Disallow: /jadwal
+Disallow: /kategori
+Disallow: /pengguna
+
+Sitemap: https://buku-servis-one.vercel.app/sitemap.xml

@@ -3,6 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Buku Servis — Aplikasi Pencatatan Servis &amp; Konsumsi BBM Kendaraan UMKM</title>
+    <meta
+      name="description"
+      content="Buku Servis adalah aplikasi pencatatan servis motor dan mobil, scan nota bengkel/SPBU otomatis (OCR), pemantauan konsumsi BBM (1:X), jadwal servis rutin, dan cetak laporan PDF untuk UMKM."
+    />
+    <meta
+      name="keywords"
+      content="buku servis, pencatatan servis, aplikasi catatan servis kendaraan, catatan perawatan motor mobil, pantau konsumsi bbm, scan nota bengkel ocr, manajemen armada umkm"
+    />
+    <meta name="author" content="Buku Servis" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="canonical" href="https://buku-servis-one.vercel.app/" />
+
+    <!-- Google Search Console: ganti KODE_VERIFIKASI jika memakai metode Tag HTML -->
+    <!-- <meta name="google-site-verification" content="KODE_VERIFIKASI_DARI_SEARCH_CONSOLE" /> -->
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:site_name" content="Buku Servis" />
+    <meta property="og:url" content="https://buku-servis-one.vercel.app/" />
+    <meta property="og:title" content="Buku Servis — Aplikasi Pencatatan Servis &amp; Konsumsi BBM UMKM" />
+    <meta
+      property="og:description"
+      content="Catat riwayat servis motor &amp; mobil, scan nota otomatis, pantau rasio BBM 1:X (Irit/Boros), jadwal servis, dan cetak PDF langsung dari HP."
+    />
+    <meta property="og:image" content="https://buku-servis-one.vercel.app/icon-512.png" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Buku Servis — Pencatatan Servis &amp; BBM Kendaraan UMKM" />
+    <meta
+      name="twitter:description"
+      content="Aplikasi pencatatan perawatan kendaraan &amp; konsumsi BBM untuk UMKM. Scan nota OCR, pengingat jadwal servis, dan laporan PDF."
+    />
+    <meta name="twitter:image" content="https://buku-servis-one.vercel.app/icon-512.png" />
+
     <meta name="theme-color" content="#1F4E8C" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -10,7 +47,84 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
-    <title>Buku Servis</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://buku-servis-one.vercel.app/#website",
+            "name": "Buku Servis",
+            "alternateName": "Buku Servis UMKM",
+            "url": "https://buku-servis-one.vercel.app/",
+            "inLanguage": "id-ID"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://buku-servis-one.vercel.app/#app",
+            "name": "Buku Servis",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web, Android, iOS",
+            "url": "https://buku-servis-one.vercel.app/",
+            "description": "Aplikasi pencatatan perawatan motor dan mobil, scan nota bengkel/SPBU OCR, pemantauan konsumsi BBM (rasio 1:X), jadwal servis, dan laporan PDF untuk UMKM.",
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Paket Operator",
+                "price": "100000",
+                "priceCurrency": "IDR",
+                "description": "Sekali bayar, penyimpanan data otomatis 30 hari"
+              },
+              {
+                "@type": "Offer",
+                "name": "Paket Owner",
+                "price": "75000",
+                "priceCurrency": "IDR",
+                "description": "Langganan bulanan, penyimpanan data permanen tanpa batas waktu"
+              }
+            ]
+          },
+          {
+            "@type": "ItemList",
+            "@id": "https://buku-servis-one.vercel.app/#sitelinks",
+            "name": "Menu Utama Buku Servis",
+            "itemListElement": [
+              {
+                "@type": "SiteNavigationElement",
+                "position": 1,
+                "name": "Tampilan Sistem",
+                "url": "https://buku-servis-one.vercel.app/#tampilan"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 2,
+                "name": "Fitur Lengkap",
+                "url": "https://buku-servis-one.vercel.app/#fitur"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 3,
+                "name": "Harga Paket UMKM",
+                "url": "https://buku-servis-one.vercel.app/#harga"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 4,
+                "name": "Masuk Aplikasi",
+                "url": "https://buku-servis-one.vercel.app/login"
+              },
+              {
+                "@type": "SiteNavigationElement",
+                "position": 5,
+                "name": "Hubungi WhatsApp",
+                "url": "https://buku-servis-one.vercel.app/#kontak"
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

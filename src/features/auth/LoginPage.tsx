@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Loader2, Wrench } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { Field, TextInput } from '../../components/Field';
 import { ApiError, rpc } from '../../lib/api';
 import { gsap, reducedMotion, useGSAP } from '../../lib/motion';
+import { setPageMeta } from '../../lib/seo';
 import type { AuthMe } from '../../lib/types';
 import styles from './LoginPage.module.css';
 
@@ -22,6 +23,14 @@ export function LoginPage() {
   const kartuRef = useRef<HTMLFormElement>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setPageMeta({
+      title: 'Masuk — Buku Servis',
+      robots: 'index, follow',
+      canonical: 'https://buku-servis-one.vercel.app/login',
+    });
+  }, []);
 
   useGSAP(() => {
     if (reducedMotion() || !kartuRef.current) return;

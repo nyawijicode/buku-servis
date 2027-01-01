@@ -8,6 +8,7 @@ import {
 import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
 import { ApiError, rpc } from '../lib/api';
+import { setPageMeta } from '../lib/seo';
 import type { AuthMe } from '../lib/types';
 import styles from './Layout.module.css';
 
@@ -55,7 +56,11 @@ export function Layout() {
 
   useEffect(() => {
     setMenuTerbuka(false);
-  }, [lokasi.pathname]);
+    setPageMeta({
+      title: `${halamanAktif} — ${appName}`,
+      robots: 'noindex, nofollow',
+    });
+  }, [lokasi.pathname, halamanAktif, appName]);
 
   const ubahSidebar = () => {
     setTersembunyi((lama) => {
