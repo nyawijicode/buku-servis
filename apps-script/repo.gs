@@ -217,6 +217,7 @@ function kendaraanRow_(r) {
     odometer_terakhir: Number(r.odometer_terakhir) || 0,
     status: String(r.status || 'Aktif'),
     catatan: String(r.catatan || ''),
+    created_by: String(r.created_by || ''),
     created_at: String(r.created_at || ''),
     updated_at: String(r.updated_at || '')
   };
@@ -228,16 +229,25 @@ function pastikanKolomHeader_(sheetName, kolomBaru) {
   info.sheet.getRange(1, info.header.length + 1, 1, 1).setValues([[kolomBaru]]);
 }
 
-function vehiclesList_() {
+function vehiclesList_(ctx, p) {
+  var sesi = ctx ? authRequireSession_(ctx) : null;
   var t = readTable_('kendaraan');
-  return t.rows.map(kendaraanRow_).sort(function (a, b) {
+  var rows = t.rows.map(kendaraanRow_);
+  if (sesi) {
+    if (sesi.user.role !== 'admin') {
+      rows = rows.filter(function (v) { return v.created_by === sesi.user.user_id; });
+    } else if (p && p.created_by) {
+      rows = rows.filter(function (v) { return v.created_by === String(p.created_by); });
+    }
+  }
+  return rows.sort(function (a, b) {
     if (a.status !== b.status) return a.status === 'Aktif' ? -1 : 1;
     return a.plat_nomor.localeCompare(b.plat_nomor);
   });
 }
 
 function cariKendaraan_(id, daftar) {
-  var list = daftar || vehiclesList_();
+  var list = daftar || readTable_('kendaraan').rows.map(kendaraanRow_);
   for (var i = 0; i < list.length; i++) {
     if (list[i].kendaraan_id === id) return list[i];
   }
@@ -245,7 +255,7 @@ function cariKendaraan_(id, daftar) {
 }
 
 function vehiclesSave_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   return withWriteLock_(function () {
     var t = readTable_('kendaraan');
     var id = String(p.kendaraan_id || '').trim();
@@ -257,6 +267,9 @@ function vehiclesSave_(ctx, p) {
     }
     var baru = indeks === -1;
     if (p.kendaraan_id && baru) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+    if (!baru && sesi.user.role !== 'admin' && String(t.rows[indeks].created_by || '') !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke unit ini.');
+    }
 
     var jenis = validasiTeks_(p.jenis, 'Jenis', 20, true);
     if (jenis !== 'Motor' && jenis !== 'Mobil') apiFail_('VALIDATION', 'Jenis harus Motor atau Mobil.');
@@ -277,6 +290,7 @@ function vehiclesSave_(ctx, p) {
 
     var jenisBbm = validasiTeks_(p.jenis_bbm, 'Jenis BBM', 40, false) || (jenis === 'Mobil' ? 'Pertamax' : 'Pertalite');
     pastikanKolomHeader_('kendaraan', 'jenis_bbm');
+    pastikanKolomHeader_('kendaraan', 'created_by');
 
     var data = {
       jenis: jenis,
@@ -294,21 +308,23 @@ function vehiclesSave_(ctx, p) {
     if (baru) {
       data.kendaraan_id = nextId_('kendaraan', 'kendaraan_id', 'KND-', 3);
       data.status = 'Aktif';
+      data.created_by = sesi.user.user_id;
       data.created_at = data.updated_at;
       insertRowByHeader_('kendaraan', data);
     } else {
       writeRowByHeader_('kendaraan', t.rowNumbers[indeks], data);
       data.kendaraan_id = id;
       data.status = String(t.rows[indeks].status || 'Aktif');
+      data.created_by = String(t.rows[indeks].created_by || '');
       data.created_at = String(t.rows[indeks].created_at || '');
     }
-    logAktivitas_(ctx, baru ? 'tambah_unit' : 'ubah_unit', 'kendaraan', data.kendaraan_id, plat);
+    logAktivitas_(sesi, baru ? 'tambah_unit' : 'ubah_unit', 'kendaraan', data.kendaraan_id, plat);
     return kendaraanRow_(data);
   });
 }
 
 function vehiclesSetStatus_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   var id = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
   var status = validasiTeks_(p.status, 'Status', 20, true);
   if (status !== 'Aktif' && status !== 'Tidak Aktif') {
@@ -318,16 +334,20 @@ function vehiclesSetStatus_(ctx, p) {
     var t = readTable_('kendaraan');
     for (var i = 0; i < t.rows.length; i++) {
       if (t.rows[i].kendaraan_id === id) {
+        if (sesi.user.role !== 'admin' && String(t.rows[i].created_by || '') !== sesi.user.user_id) {
+          apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke unit ini.');
+        }
         writeRowByHeader_('kendaraan', t.rowNumbers[i], {
           status: status,
           updated_at: isoWaktu_(new Date())
         });
-        logAktivitas_(ctx, status === 'Aktif' ? 'aktifkan_unit' : 'nonaktifkan_unit', 'kendaraan', id, '');
+        logAktivitas_(sesi, status === 'Aktif' ? 'aktifkan_unit' : 'nonaktifkan_unit', 'kendaraan', id, '');
         return kendaraanRow_({
           kendaraan_id: id, jenis: t.rows[i].jenis, nama_unit: t.rows[i].nama_unit,
           merek: t.rows[i].merek, model: t.rows[i].model, tahun: t.rows[i].tahun,
-          plat_nomor: t.rows[i].plat_nomor, odometer_terakhir: t.rows[i].odometer_terakhir,
-          status: status, catatan: t.rows[i].catatan,
+          plat_nomor: t.rows[i].plat_nomor, jenis_bbm: t.rows[i].jenis_bbm,
+          odometer_terakhir: t.rows[i].odometer_terakhir,
+          status: status, catatan: t.rows[i].catatan, created_by: t.rows[i].created_by,
           created_at: t.rows[i].created_at, updated_at: isoWaktu_(new Date())
         });
       }
@@ -417,10 +437,10 @@ function detailMap_(transaksiIds) {
   return map;
 }
 
-function filterTransaksi_(p) {
+function filterTransaksi_(p, sesi) {
   var filter = p || {};
   var kendaraanIds = Array.isArray(filter.kendaraan_ids) ? filter.kendaraan_ids : [];
-  var daftarKendaraan = vehiclesList_();
+  var daftarKendaraan = readTable_('kendaraan').rows.map(kendaraanRow_);
   var petaKendaraan = {};
   for (var i = 0; i < daftarKendaraan.length; i++) {
     petaKendaraan[daftarKendaraan[i].kendaraan_id] = daftarKendaraan[i];
@@ -428,6 +448,12 @@ function filterTransaksi_(p) {
   var t = readTable_('transaksi');
   var ids = t.rows.map(function (r) { return String(r.transaksi_id || ''); });
   var details = detailMap_(ids);
+  var filterUser = '';
+  if (sesi && sesi.user.role !== 'admin') {
+    filterUser = sesi.user.user_id;
+  } else if (filter.created_by) {
+    filterUser = String(filter.created_by);
+  }
 
   var cocok = [];
   for (var j = 0; j < t.rows.length; j++) {
@@ -437,6 +463,7 @@ function filterTransaksi_(p) {
     if (!kend) continue;
     var status = String(r.status || 'Tersimpan');
     if (status !== 'Tersimpan') continue; // dibatalkan tidak dihitung di laporan/riwayat
+    if (filterUser && String(r.created_by || '') !== filterUser) continue;
     if (kendaraanIds.length && kendaraanIds.indexOf(kend.kendaraan_id) === -1) continue;
     if (filter.dari && String(r.tanggal || '') < filter.dari) continue;
     if (filter.sampai && String(r.tanggal || '') > filter.sampai) continue;
@@ -494,8 +521,8 @@ function transaksiRingkas_(entri) {
 }
 
 function transactionsList_(ctx, p) {
-  authRequireSession_(ctx);
-  var cocok = filterTransaksi_(p);
+  var sesi = authRequireSession_(ctx);
+  var cocok = filterTransaksi_(p, sesi);
   var semua = p && p.all === true;
   var pageSize = semua ? cocok.length : Math.min(Math.max(Number(p && p.pageSize) || 25, 1), 50);
   var page = semua ? 1 : Math.max(Number(p && p.page) || 1, 1);
@@ -565,9 +592,13 @@ function transaksiLengkap_(transaksiId) {
 }
 
 function transactionsGet_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   var id = validasiTeks_(p.transaksi_id, 'Transaksi', 40, true);
-  return transaksiLengkap_(id);
+  var hasil = transaksiLengkap_(id);
+  if (sesi.user.role !== 'admin' && hasil.transaksi.created_by !== sesi.user.user_id) {
+    apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke transaksi ini.');
+  }
+  return hasil;
 }
 
 function validasiItems_(items, kategoriAktif) {
@@ -635,10 +666,17 @@ function transactionsSave_(ctx, p) {
     if (indeksEdit !== -1 && String(tTrx.rows[indeksEdit].status || '') === 'Dibatalkan') {
       apiFail_('VALIDATION', 'Transaksi yang dibatalkan tidak bisa diedit.');
     }
+    if (indeksEdit !== -1 && sesi.user.role !== 'admin' &&
+        String(tTrx.rows[indeksEdit].created_by || '') !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses untuk mengubah transaksi ini.');
+    }
 
     var kendaraanId = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
     var kend = cariKendaraan_(kendaraanId);
     if (!kend) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+    if (sesi.user.role !== 'admin' && kend.created_by !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke unit kendaraan ini.');
+    }
     if (indeksEdit === -1 && kend.status !== 'Aktif') {
       apiFail_('VALIDATION', 'Unit tidak aktif tidak bisa dipakai untuk transaksi baru.');
     }
@@ -869,10 +907,13 @@ function receiptsUpload_(ctx, p) {
 }
 
 function receiptsGetImage_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   var id = validasiTeks_(p.nota_id, 'Nota', 40, true);
   var nota = cariNota_(id);
   if (!nota) apiFail_('NOT_FOUND', 'Foto nota tidak ditemukan.');
+  if (sesi.user.role !== 'admin' && String(nota.row.uploaded_by || '') !== sesi.user.user_id) {
+    apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke foto nota ini.');
+  }
   var fileId = String(nota.row.drive_file_id || '');
   if (!fileId) apiFail_('NOT_FOUND', 'Foto nota tidak ditemukan.');
   var gambar = ocrAmbilFoto_(fileId);
@@ -900,6 +941,9 @@ function receiptsDiscard_(ctx, p) {
   return withWriteLock_(function () {
     var nota = cariNota_(id);
     if (!nota) return { dibuang: true };
+    if (sesi.user.role !== 'admin' && String(nota.row.uploaded_by || '') !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses untuk membuang nota ini.');
+    }
     if (String(nota.row.transaksi_id || '')) {
       apiFail_('FORBIDDEN', 'Foto nota yang sudah terikat transaksi tidak bisa dibuang.');
     }
@@ -1043,14 +1087,20 @@ function fuelLogRow_(r, kend) {
   };
 }
 
-function filterFuelLogs_(p) {
+function filterFuelLogs_(p, sesi) {
   pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
   var filter = p || {};
   var kendaraanIds = Array.isArray(filter.kendaraan_ids) ? filter.kendaraan_ids : [];
-  var daftarKendaraan = vehiclesList_();
+  var daftarKendaraan = readTable_('kendaraan').rows.map(kendaraanRow_);
   var petaKendaraan = {};
   for (var i = 0; i < daftarKendaraan.length; i++) {
     petaKendaraan[daftarKendaraan[i].kendaraan_id] = daftarKendaraan[i];
+  }
+  var filterUser = '';
+  if (sesi && sesi.user.role !== 'admin') {
+    filterUser = sesi.user.user_id;
+  } else if (filter.created_by) {
+    filterUser = String(filter.created_by);
   }
   var t = readTable_('riwayat_bbm');
   var cocok = [];
@@ -1059,6 +1109,7 @@ function filterFuelLogs_(p) {
     var kend = petaKendaraan[String(r.kendaraan_id || '')];
     if (!kend) continue;
     if (String(r.status || 'Tersimpan') !== 'Tersimpan') continue;
+    if (filterUser && String(r.created_by || '') !== filterUser) continue;
     if (kendaraanIds.length && kendaraanIds.indexOf(kend.kendaraan_id) === -1) continue;
     if (filter.dari && String(r.tanggal || '') < filter.dari) continue;
     if (filter.sampai && String(r.tanggal || '') > filter.sampai) continue;
@@ -1075,8 +1126,8 @@ function filterFuelLogs_(p) {
 }
 
 function fuelList_(ctx, p) {
-  authRequireSession_(ctx);
-  var cocok = filterFuelLogs_(p);
+  var sesi = authRequireSession_(ctx);
+  var cocok = filterFuelLogs_(p, sesi);
   var semua = p && p.all === true;
   var pageSize = semua ? cocok.length : Math.min(Math.max(Number(p && p.pageSize) || 25, 1), 50);
   var page = semua ? 1 : Math.max(Number(p && p.page) || 1, 1);
@@ -1132,16 +1183,23 @@ function fuelLogLengkap_(bbmLogId) {
 }
 
 function fuelGet_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   var id = validasiTeks_(p.bbm_log_id, 'Riwayat BBM', 40, true);
-  return fuelLogLengkap_(id);
+  var hasil = fuelLogLengkap_(id);
+  if (sesi.user.role !== 'admin' && hasil.log.created_by !== sesi.user.user_id) {
+    apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke catatan BBM ini.');
+  }
+  return hasil;
 }
 
 function fuelLastOdometer_(ctx, p) {
-  authRequireSession_(ctx);
+  var sesi = authRequireSession_(ctx);
   var kendaraanId = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
   var kend = cariKendaraan_(kendaraanId);
   if (!kend) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+  if (sesi.user.role !== 'admin' && kend.created_by !== sesi.user.user_id) {
+    apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke unit ini.');
+  }
   var excludeId = String(p.exclude_bbm_log_id || '').trim();
 
   pastikanSheetAda_('riwayat_bbm', HEADER_RIWAYAT_BBM);
@@ -1206,10 +1264,17 @@ function fuelSave_(ctx, p) {
     if (indeksEdit !== -1 && String(t.rows[indeksEdit].status || '') === 'Dibatalkan') {
       apiFail_('VALIDATION', 'Riwayat BBM yang dibatalkan tidak bisa diedit.');
     }
+    if (indeksEdit !== -1 && sesi.user.role !== 'admin' &&
+        String(t.rows[indeksEdit].created_by || '') !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses untuk mengubah catatan BBM ini.');
+    }
 
     var kendaraanId = validasiTeks_(p.kendaraan_id, 'Unit kendaraan', 40, true);
     var kend = cariKendaraan_(kendaraanId);
     if (!kend) apiFail_('NOT_FOUND', 'Unit kendaraan tidak ditemukan.');
+    if (sesi.user.role !== 'admin' && kend.created_by !== sesi.user.user_id) {
+      apiFail_('FORBIDDEN', 'Anda tidak memiliki akses ke unit kendaraan ini.');
+    }
     if (indeksEdit === -1 && kend.status !== 'Aktif') {
       apiFail_('VALIDATION', 'Unit tidak aktif tidak bisa dipakai untuk pengisian baru.');
     }
@@ -1341,8 +1406,8 @@ function fuelCancel_(ctx, p) {
 /* ------------------------------- LAPORAN ------------------------------------ */
 
 function reportsSummary_(ctx, p) {
-  authRequireSession_(ctx);
-  var cocok = filterTransaksi_(p);
+  var sesi = authRequireSession_(ctx);
+  var cocok = filterTransaksi_(p, sesi);
   var perUnit = {};
   var perKategori = {};
   var totalBiaya = 0;
@@ -1404,20 +1469,88 @@ function reportsSummary_(ctx, p) {
 
 /* ------------------------------- TRIGGER ----------------------------------- */
 
+function sudahLewatBatas_(waktuTeks, batasMs) {
+  if (!waktuTeks) return false;
+  var d = new Date(String(waktuTeks));
+  return !isNaN(d.getTime()) && d.getTime() <= batasMs;
+}
+
 function cleanupDrafts() {
   return withWriteLock_(function () {
-    var batas = new Date(Date.now() - 24 * 3600 * 1000);
+    var sekarangMs = Date.now();
+    var batasDraftMs = sekarangMs - 24 * 3600 * 1000;
+    var batasOperatorMs = sekarangMs - 30 * 24 * 3600 * 1000;
+
+    // Kumpulkan ID user dengan role operator (data operator dihapus otomatis setelah 30 hari;
+    // data admin dan owner bersifat permanen).
+    var users = readTable_('users');
+    var operatorIds = {};
+    for (var u = 0; u < users.rows.length; u++) {
+      if (String(users.rows[u].role || '').toLowerCase() === 'operator') {
+        operatorIds[String(users.rows[u].user_id || '')] = true;
+      }
+    }
+
+    // 1. Bersihkan transaksi + detail_transaksi milik operator yang lebih dari 30 hari
+    var tTrx = readTable_('transaksi');
+    var trxTerhapus = {};
+    var jmlTrxHapus = 0;
+    for (var tx = 0; tx < tTrx.rows.length; tx++) {
+      var rTx = tTrx.rows[tx];
+      var pembuatTx = String(rTx.created_by || '');
+      if (operatorIds[pembuatTx] && sudahLewatBatas_(rTx.created_at || rTx.tanggal, batasOperatorMs)) {
+        trxTerhapus[String(rTx.transaksi_id || '')] = true;
+        clearRow_('transaksi', tTrx.rowNumbers[tx]);
+        jmlTrxHapus += 1;
+      }
+    }
+    if (jmlTrxHapus > 0) {
+      var tDtl = readTable_('detail_transaksi');
+      for (var d = 0; d < tDtl.rows.length; d++) {
+        if (trxTerhapus[String(tDtl.rows[d].transaksi_id || '')]) {
+          clearRow_('detail_transaksi', tDtl.rowNumbers[d]);
+        }
+      }
+    }
+
+    // 2. Bersihkan riwayat_bbm milik operator yang lebih dari 30 hari
+    var jmlBbmHapus = 0;
+    if (getDb_().getSheetByName('riwayat_bbm')) {
+      var tBbm = readTable_('riwayat_bbm');
+      for (var b = 0; b < tBbm.rows.length; b++) {
+        var rBbm = tBbm.rows[b];
+        if (operatorIds[String(rBbm.created_by || '')] &&
+            sudahLewatBatas_(rBbm.created_at || rBbm.tanggal, batasOperatorMs)) {
+          clearRow_('riwayat_bbm', tBbm.rowNumbers[b]);
+          jmlBbmHapus += 1;
+        }
+      }
+    }
+
+    // 3. Bersihkan unit kendaraan milik operator yang lebih dari 30 hari
+    var tKend = readTable_('kendaraan');
+    var jmlUnitHapus = 0;
+    for (var k = 0; k < tKend.rows.length; k++) {
+      var rK = tKend.rows[k];
+      if (operatorIds[String(rK.created_by || '')] && sudahLewatBatas_(rK.created_at, batasOperatorMs)) {
+        clearRow_('kendaraan', tKend.rowNumbers[k]);
+        jmlUnitHapus += 1;
+      }
+    }
+
+    // 4. Bersihkan draft nota (> 24 jam) dan nota milik operator (> 30 hari)
     var t = readTable_('nota');
     var dihapus = 0;
     for (var i = 0; i < t.rows.length; i++) {
       var r = t.rows[i];
-      if (String(r.transaksi_id || '')) continue;
-      var waktu = new Date(r.uploaded_at);
-      if (isNaN(waktu.getTime()) || waktu.getTime() > batas.getTime()) continue;
+      var isDraftExpired = !String(r.transaksi_id || '') && sudahLewatBatas_(r.uploaded_at, batasDraftMs);
+      var isOperatorExpired = operatorIds[String(r.uploaded_by || '')] && sudahLewatBatas_(r.uploaded_at, batasOperatorMs);
+      if (!isDraftExpired && !isOperatorExpired) continue;
       ocrHapusFoto_(String(r.drive_file_id || ''));
       clearRow_('nota', t.rowNumbers[i]);
       dihapus += 1;
     }
+
     var sesi = readTable_('sessions');
     var sekarang = new Date();
     for (var j = 0; j < sesi.rows.length; j++) {
@@ -1426,7 +1559,12 @@ function cleanupDrafts() {
         clearRow_('sessions', sesi.rowNumbers[j]);
       }
     }
-    return { draft_dihapus: dihapus };
+    return {
+      draft_dihapus: dihapus,
+      operator_transaksi_dihapus: jmlTrxHapus,
+      operator_bbm_dihapus: jmlBbmHapus,
+      operator_unit_dihapus: jmlUnitHapus
+    };
   });
 }
 

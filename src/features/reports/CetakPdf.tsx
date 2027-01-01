@@ -28,13 +28,13 @@ export function CetakPdfDialog({ buka, filter, kendaraan, appName, padaTutup }: 
   const filterApi = keFilterParams(filter);
 
   const semua = useQuery({
-    queryKey: ['transactions', 'all', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.kategori],
+    queryKey: ['transactions', 'all', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.kategori, filter.user],
     queryFn: () => rpc<TransactionListResult>('transactions.list', { ...filterApi, all: true }),
     enabled: buka,
   });
 
   const ringkasan = useQuery({
-    queryKey: ['reports', 'summary', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.kategori],
+    queryKey: ['reports', 'summary', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.kategori, filter.user],
     queryFn: () => rpc<ReportSummary>('reports.summary', filterApi),
     enabled: buka,
   });

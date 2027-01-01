@@ -21,13 +21,14 @@ export function FuelPdfDialog({ buka, filter, kendaraan, appName, padaTutup }: P
   const { tampil } = pakaiToast();
 
   const semua = useQuery({
-    queryKey: ['fuel', 'all', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.jenisBbm],
+    queryKey: ['fuel', 'all', filter.unit, filter.dari, filter.sampai, filter.jenis, filter.jenisBbm, filter.user],
     queryFn: () => rpc<FuelListResult>('fuel.list', {
       kendaraan_ids: filter.unit,
       dari: filter.dari,
       sampai: filter.sampai,
       jenis: filter.jenis,
       jenis_bbm: filter.jenisBbm,
+      created_by: filter.user || undefined,
       all: true,
     }),
     enabled: buka,

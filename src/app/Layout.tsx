@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-route
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ClipboardList, CarFront, BarChart3, FolderTree, Plus,
-  LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserCircle2, CalendarClock, Fuel,
+  LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserCircle2, CalendarClock, Fuel, Users,
 } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Sheet } from '../components/Sheet';
@@ -12,7 +12,7 @@ import type { AuthMe } from '../lib/types';
 import styles from './Layout.module.css';
 
 const NAV_UTAMA = [
-  { ke: '/', label: 'Servis', ikon: ClipboardList, akhir: true },
+  { ke: '/servis', label: 'Servis', ikon: ClipboardList, akhir: false },
   { ke: '/bbm', label: 'BBM', ikon: Fuel, akhir: false },
   { ke: '/unit', label: 'Unit', ikon: CarFront, akhir: false },
   { ke: '/jadwal', label: 'Jadwal', ikon: CalendarClock, akhir: false },
@@ -22,13 +22,14 @@ const NAV_UTAMA = [
 const KUNCI_SIDEBAR = 'buku_servis_sidebar_tersembunyi';
 
 function judulHalaman(pathname: string): string {
-  if (pathname === '/' || pathname.startsWith('/riwayat')) return 'Riwayat servis';
+  if (pathname.startsWith('/servis') || pathname.startsWith('/riwayat')) return 'Riwayat servis';
   if (pathname.startsWith('/bbm/catat')) return 'Catat pengisian BBM';
   if (pathname.startsWith('/bbm')) return 'Riwayat BBM';
   if (pathname.startsWith('/unit')) return 'Unit kendaraan';
   if (pathname.startsWith('/jadwal')) return 'Jadwal servis';
   if (pathname.startsWith('/laporan')) return 'Laporan';
   if (pathname.startsWith('/kategori')) return 'Kategori perawatan';
+  if (pathname.startsWith('/pengguna')) return 'Kelola user';
   if (pathname.startsWith('/periksa')) return 'Periksa nota';
   if (pathname.startsWith('/catat')) return 'Catat servis';
   return 'Buku Servis';
@@ -90,13 +91,22 @@ export function Layout() {
         </NavLink>
       ))}
       {me.data?.user.role === 'admin' && (
-        <NavLink
-          to="/kategori"
-          className={({ isActive }) => `${styles.sidebarLink} ${isActive ? styles.sidebarAktif : ''}`}
-        >
-          <FolderTree size={18} aria-hidden="true" />
-          <span>Kategori</span>
-        </NavLink>
+        <>
+          <NavLink
+            to="/kategori"
+            className={({ isActive }) => `${styles.sidebarLink} ${isActive ? styles.sidebarAktif : ''}`}
+          >
+            <FolderTree size={18} aria-hidden="true" />
+            <span>Kategori</span>
+          </NavLink>
+          <NavLink
+            to="/pengguna"
+            className={({ isActive }) => `${styles.sidebarLink} ${isActive ? styles.sidebarAktif : ''}`}
+          >
+            <Users size={18} aria-hidden="true" />
+            <span>Kelola user</span>
+          </NavLink>
+        </>
       )}
     </>
   );
@@ -202,8 +212,7 @@ export function Layout() {
 
       <nav className={styles.bottomBar} aria-label="Navigasi bawah">
         <NavLink
-          to="/"
-          end
+          to="/servis"
           className={({ isActive }) => `${styles.navItem} ${isActive ? styles.navItemAktif : ''}`}
         >
           <ClipboardList size={20} aria-hidden="true" />

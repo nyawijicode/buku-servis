@@ -56,8 +56,11 @@ function jalankanAksi_(action, payload, ctx) {
     case 'auth.login': return authLogin_(payload);
     case 'auth.logout': return authLogout_(ctx);
     case 'auth.me': return authMe_(ctx);
+    case 'users.list': return usersList_(ctx);
+    case 'users.save': return usersSave_(ctx, payload);
+    case 'users.delete': return usersDelete_(ctx, payload);
 
-    case 'vehicles.list': authRequireSession_(ctx); return vehiclesList_();
+    case 'vehicles.list': return vehiclesList_(ctx, payload);
     case 'vehicles.save': return vehiclesSave_(ctx, payload);
     case 'vehicles.setStatus': return vehiclesSetStatus_(ctx, payload);
 

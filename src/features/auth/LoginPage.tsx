@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Loader2, Wrench } from 'lucide-react';
 import { Button } from '../../components/Button';
@@ -42,7 +42,7 @@ export function LoginPage() {
     onSuccess: async (data) => {
       setPesanError('');
       queryClient.setQueryData(['me'], { user: data.user, appName: data.appName });
-      navigate('/', { replace: true });
+      navigate('/servis', { replace: true });
     },
     onError: (err) => {
       setPesanError(
@@ -122,7 +122,9 @@ export function LoginPage() {
             ) : 'Masuk'}
           </Button>
         </form>
-        <p className={styles.catatanKaki}>Riwayat Servis · Scan Nota OCR · Jadwal Perawatan</p>
+        <p className={styles.catatanKaki}>
+          <Link to="/">Lihat informasi paket &amp; fitur Buku Servis</Link>
+        </p>
       </div>
     </div>
   );

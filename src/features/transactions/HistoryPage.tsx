@@ -12,7 +12,7 @@ import { bacaFilter, filterAktif, keFilterParams, tulisFilter, type UrlFilters }
 import { formatDate, formatRupiah, periodeLabel } from '../../lib/format';
 import { Draggable, Flip, gsap, reducedMotion, useGSAP } from '../../lib/motion';
 import type {
-  AuthMe, Category, ReportSummary, TransactionDetail, TransactionListResult, Vehicle,
+  AuthMe, Category, ReportSummary, TransactionDetail, TransactionListResult, UserSummary, Vehicle,
 } from '../../lib/types';
 import { CetakPdfDialog } from '../reports/CetakPdf';
 import { FilterSheet } from './FilterSheet';
@@ -43,9 +43,15 @@ export function HistoryPage() {
   const kendaraan = useQuery({ queryKey: ['vehicles'], queryFn: () => rpc<Vehicle[]>('vehicles.list') });
   const kategori = useQuery({ queryKey: ['categories'], queryFn: () => rpc<Category[]>('categories.list') });
   const me = useQuery({ queryKey: ['me'], queryFn: () => rpc<AuthMe>('auth.me') });
+  const isAdmin = me.data?.user.role === 'admin';
+  const daftarUsers = useQuery({
+    queryKey: ['users', 'list'],
+    queryFn: () => rpc<UserSummary[]>('users.list'),
+    enabled: isAdmin,
+  });
 
   const daftar = useQuery({
-    queryKey: ['transactions', 'list', f.unit, f.dari, f.sampai, f.jenis, f.kategori, f.page],
+    queryKey: ['transactions', 'list', f.unit, f.dari, f.sampai, f.jenis, f.kategori, f.user, f.page],
     queryFn: () => rpc<TransactionListResult>('transactions.list', {
       ...filterApi,
       page: f.page,
@@ -54,7 +60,7 @@ export function HistoryPage() {
   });
 
   const ringkasan = useQuery({
-    queryKey: ['reports', 'summary', f.unit, f.dari, f.sampai, f.jenis, f.kategori],
+    queryKey: ['reports', 'summary', f.unit, f.dari, f.sampai, f.jenis, f.kategori, f.user],
     queryFn: () => rpc<ReportSummary>('reports.summary', filterApi),
   });
 
@@ -67,7 +73,7 @@ export function HistoryPage() {
   };
 
   const hapusFilter = () => {
-    ubahFilter({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', page: 1 });
+    ubahFilter({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', user: '', page: 1 });
   };
 
   // Flip saat filter berubah; sorot baris baru setelah simpan.
@@ -209,9 +215,13 @@ export function HistoryPage() {
           <CalendarDays size={16} aria-hidden="true" />
           {periodeLabel(f.dari, f.sampai)} <ChevronDown size={15} aria-hidden="true" />
         </button>
-        {(f.jenis || f.kategori) && (
+        {(f.jenis || f.kategori || f.user) && (
           <button type="button" className={`${styles.pemicu} ${styles.pemicuAktif}`} onClick={() => setPanelFilter(true)}>
-            {[f.jenis, (kategori.data || []).find((k) => k.kategori_id === f.kategori)?.nama].filter(Boolean).join(' · ')}
+            {[
+              f.jenis,
+              (kategori.data || []).find((k) => k.kategori_id === f.kategori)?.nama,
+              (daftarUsers.data || []).find((u) => u.user_id === f.user)?.nama,
+            ].filter(Boolean).join(' · ')}
           </button>
         )}
         {adaFilter && (
@@ -358,6 +368,7 @@ export function HistoryPage() {
         filter={f}
         kendaraan={daftarUnit}
         kategori={kategori.data || []}
+        users={isAdmin ? (daftarUsers.data || []) : undefined}
         padaUbah={ubahFilter}
         padaHapus={hapusFilter}
         padaTutup={() => setPanelFilter(false)}
@@ -373,7 +384,7 @@ export function HistoryPage() {
 
       <TransactionDetailSheet
         transaksiId={detailId || ''}
-        padaTutup={() => navigate('/', { replace: true })}
+        padaTutup={() => navigate('/servis', { replace: true })}
       />
 
       <ConfirmDialog

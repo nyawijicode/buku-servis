@@ -1,0 +1,143 @@
+.kepala {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.daftar {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.baris:last-child {
+  border-bottom: 0;
+}
+
+.kiri {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.atas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.nama {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.username {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.roleBadge {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.role_admin {
+  background: #E8EEF4;
+  color: var(--primary);
+  border: 1px solid #C7D7EA;
+}
+
+.role_owner {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.role_operator {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+
+.status {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  color: var(--success);
+}
+
+.nonaktif {
+  background: var(--surface-alt);
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+
+.sendiri {
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+.kanan {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  flex: none;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.barisForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.aksi {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (max-width: 479px) {
+  .barisForm {
+    grid-template-columns: 1fr;
+  }
+}

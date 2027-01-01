@@ -1,13 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage } from '../features/auth/LoginPage';
 import { CategoriesPage } from '../features/categories/CategoriesPage';
-import { OcrReviewPage } from '../features/receipts/OcrReviewPage';
 import { FuelCatatPage } from '../features/fuel/FuelCatatPage';
 import { FuelFormPage } from '../features/fuel/FuelFormPage';
 import { FuelOcrReviewPage } from '../features/fuel/FuelOcrReviewPage';
 import { FuelPage } from '../features/fuel/FuelPage';
+import { LandingPage } from '../features/landing/LandingPage';
+import { OcrReviewPage } from '../features/receipts/OcrReviewPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { SchedulePage } from '../features/schedule/SchedulePage';
+import { UsersPage } from '../features/users/UsersPage';
 import { CatatPage } from '../features/transactions/CatatPage';
 import { HistoryPage } from '../features/transactions/HistoryPage';
 import { TransactionFormPage } from '../features/transactions/TransactionFormPage';
@@ -17,6 +19,7 @@ import { Layout, RequireAuth } from './Layout';
 export function App() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route
         element={
@@ -25,7 +28,7 @@ export function App() {
           </RequireAuth>
         }
       >
-        <Route index element={<HistoryPage />} />
+        <Route path="servis" element={<HistoryPage />} />
         <Route path="riwayat/:id" element={<HistoryPage />} />
         <Route path="unit" element={<VehiclesPage />} />
         <Route path="catat" element={<CatatPage />} />
@@ -41,7 +44,8 @@ export function App() {
         <Route path="bbm/:id" element={<FuelPage />} />
         <Route path="jadwal" element={<SchedulePage />} />
         <Route path="kategori" element={<CategoriesPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="pengguna" element={<UsersPage />} />
+        <Route path="*" element={<Navigate to="/servis" replace />} />
       </Route>
     </Routes>
   );

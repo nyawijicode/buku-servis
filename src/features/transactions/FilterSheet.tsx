@@ -3,7 +3,7 @@ import { ChipPlat } from '../../components/ChipPlat';
 import { Field, SelectInput, TextInput } from '../../components/Field';
 import { Sheet } from '../../components/Sheet';
 import type { UrlFilters } from '../../lib/filters';
-import type { Category, Vehicle } from '../../lib/types';
+import type { Category, UserSummary, Vehicle } from '../../lib/types';
 import styles from './FilterSheet.module.css';
 
 interface Props {
@@ -11,13 +11,14 @@ interface Props {
   filter: UrlFilters;
   kendaraan: Vehicle[];
   kategori: Category[];
+  users?: UserSummary[];
   padaUbah: (perubahan: Partial<UrlFilters>) => void;
   padaHapus: () => void;
   padaTutup: () => void;
 }
 
 export function FilterSheet({
-  buka, filter, kendaraan, kategori, padaUbah, padaHapus, padaTutup,
+  buka, filter, kendaraan, kategori, users, padaUbah, padaHapus, padaTutup,
 }: Props) {
   return (
     <Sheet buka={buka} judul="Filter riwayat" saatTutup={padaTutup}>
@@ -45,6 +46,18 @@ export function FilterSheet({
             ))}
           </SelectInput>
         </Field>
+        {users && users.length > 0 && (
+          <Field label="Pembuat data (User)">
+            <SelectInput value={filter.user} onChange={(e) => padaUbah({ user: e.target.value })}>
+              <option value="">Semua user</option>
+              {users.map((u) => (
+                <option key={u.user_id} value={u.user_id}>
+                  {u.nama || u.username} ({u.role})
+                </option>
+              ))}
+            </SelectInput>
+          </Field>
+        )}
       </div>
       <Field label="Unit kendaraan">
         <div className={styles.daftarUnit}>

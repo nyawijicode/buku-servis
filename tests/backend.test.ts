@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 const HEADERS: Record<string, string[]> = {
   users: ['user_id', 'username', 'password_awal', 'password_hash', 'salt', 'nama', 'role', 'status', 'terakhir_login', 'created_at'],
   sessions: ['token_hash', 'user_id', 'created_at', 'expires_at'],
-  kendaraan: ['kendaraan_id', 'jenis', 'nama_unit', 'merek', 'model', 'tahun', 'plat_nomor', 'jenis_bbm', 'odometer_terakhir', 'status', 'catatan', 'created_at', 'updated_at'],
+  kendaraan: ['kendaraan_id', 'jenis', 'nama_unit', 'merek', 'model', 'tahun', 'plat_nomor', 'jenis_bbm', 'odometer_terakhir', 'status', 'catatan', 'created_by', 'created_at', 'updated_at'],
   transaksi: ['transaksi_id', 'kendaraan_id', 'tanggal', 'odometer', 'bengkel', 'no_nota', 'subtotal', 'diskon', 'biaya_lain', 'total', 'catatan', 'sumber', 'nota_id', 'status', 'request_id', 'created_by', 'created_at', 'updated_at'],
   detail_transaksi: ['detail_id', 'transaksi_id', 'kategori_id', 'nama_item', 'qty', 'satuan', 'harga_satuan', 'subtotal'],
   nota: ['nota_id', 'transaksi_id', 'drive_file_id', 'nama_file', 'mime_type', 'ukuran_byte', 'ocr_status', 'ocr_teks_mentah', 'uploaded_by', 'uploaded_at'],
@@ -47,8 +47,9 @@ function buatBackend(): Backend {
   }
   sheets.users.push(['USR-001', 'admin', 'Servis#Rawat-2026', '', '', 'Admin', 'admin', 'Aktif', '', '']);
   sheets.users.push(['USR-002', 'operator', 'Servis#Operator-2026', '', '', 'Operator', 'operator', 'Aktif', '', '']);
-  sheets.kendaraan.push(['KND-001', 'Motor', 'Beat', 'Honda', 'Beat', '2024', 'B 1234 ABC', 'Pertalite', 10000, 'Aktif', '', '', '']);
-  sheets.kendaraan.push(['KND-005', 'Mobil', 'Avanza', 'Toyota', 'Avanza', '2022', 'B 9999 XYZ', 'Pertamax', 40000, 'Tidak Aktif', '', '', '']);
+  sheets.users.push(['USR-003', 'owner', 'Servis#Owner-2026', '', '', 'Owner', 'owner', 'Aktif', '', '']);
+  sheets.kendaraan.push(['KND-001', 'Motor', 'Beat', 'Honda', 'Beat', '2024', 'B 1234 ABC', 'Pertalite', 10000, 'Aktif', '', 'USR-001', '', '']);
+  sheets.kendaraan.push(['KND-005', 'Mobil', 'Avanza', 'Toyota', 'Avanza', '2022', 'B 9999 XYZ', 'Pertamax', 40000, 'Tidak Aktif', '', 'USR-001', '', '']);
   sheets.kategori.push(['KTG-01', 'Ganti oli mesin', 'Keduanya', 'Aktif']);
   sheets.kategori.push(['KTG-02', 'Rem', 'Keduanya', 'Aktif']);
   sheets.pengaturan.push(['nama_aplikasi', 'Buku Servis', '']);
@@ -408,7 +409,7 @@ describe('backend Apps Script (kontrak PRD)', () => {
     expect(cfg.ok).toBe(true);
     expect(cfg.data?.some((c: any) => c.jenis_bbm === 'Pertalite' && c.harga_per_liter === 10000)).toBe(true);
 
-    const awalOdo = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenOperator);
+    const awalOdo = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenAdmin);
     expect(awalOdo.ok).toBe(true);
     expect(awalOdo.data?.odometer_sebelum).toBe(10000);
     expect(awalOdo.data?.sumber).toBe('servis');
@@ -425,17 +426,17 @@ describe('backend Apps Script (kontrak PRD)', () => {
       spbu: 'SPBU 34-401',
       no_nota: 'BBM-01',
       catatan: '',
-    }, tokenOperator);
+    }, tokenAdmin);
     expect(simpan.ok).toBe(true);
     expect(simpan.data?.fuel.log.jarak).toBe(180);
     expect(simpan.data?.fuel.log.liter).toBe(4);
     expect(simpan.data?.fuel.log.konsumsi_km_per_liter).toBe(45);
 
-    const odoBerikut = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenOperator);
+    const odoBerikut = be.call('fuel.lastOdometer', { kendaraan_id: 'KND-001' }, tokenAdmin);
     expect(odoBerikut.data?.odometer_sebelum).toBe(10180);
     expect(odoBerikut.data?.sumber).toBe('bbm');
 
-    const daftar = be.call('fuel.list', {}, tokenOperator);
+    const daftar = be.call('fuel.list', {}, tokenAdmin);
     expect(daftar.ok).toBe(true);
     expect(daftar.data?.summary.total_liter).toBe(4);
     expect(daftar.data?.summary.rata_rata_km_per_liter).toBe(45);
@@ -458,8 +459,90 @@ describe('backend Apps Script (kontrak PRD)', () => {
       spbu: 'SPBU',
       no_nota: '',
       catatan: '',
-    }, tokenOperator);
+    }, tokenAdmin);
     expect(simpan.ok).toBe(true);
     expect(simpan.data?.fuel.log.bbm_log_id).toMatch(/^BBM-\d{8}-\d+$/);
+  });
+
+  it('memisahkan data per user (owner/operator), memberi akses semua + filter user ke admin, dan menghapus data operator > 30 hari', () => {
+    const tokenOwner = String(be.call('auth.login', { username: 'owner', password: 'Servis#Owner-2026' }).data?.sessionToken);
+
+    // Operator & Owner hanya melihat unit mereka masing-masing; Admin melihat semua.
+    const uOp = be.call('vehicles.save', {
+      jenis: 'Motor', nama_unit: 'Vario Op', plat_nomor: 'H 1111 OP', tahun: '2025', odometer_terakhir: 1000,
+    }, tokenOperator);
+    const uOwn = be.call('vehicles.save', {
+      jenis: 'Mobil', nama_unit: 'Brio Own', plat_nomor: 'H 2222 OW', tahun: '2025', odometer_terakhir: 2000,
+    }, tokenOwner);
+    expect(uOp.ok && uOwn.ok).toBe(true);
+
+    const listOp = be.call('vehicles.list', {}, tokenOperator);
+    const listOwn = be.call('vehicles.list', {}, tokenOwner);
+    const listAdm = be.call('vehicles.list', {}, tokenAdmin);
+    expect(listOp.data?.map((v: any) => v.kendaraan_id)).toEqual([uOp.data?.kendaraan_id]);
+    expect(listOwn.data?.map((v: any) => v.kendaraan_id)).toEqual([uOwn.data?.kendaraan_id]);
+    expect(listAdm.data?.length).toBe(4);
+
+    // Admin bisa melihat daftar user dan memfilter transaksi per user.
+    const usersAdm = be.call('users.list', {}, tokenAdmin);
+    expect(usersAdm.ok).toBe(true);
+    expect(usersAdm.data?.some((u: any) => u.role === 'owner')).toBe(true);
+    expect(be.call('users.list', {}, tokenOwner).error?.code).toBe('FORBIDDEN');
+
+    be.call('transactions.save', {
+      ...TRANSAKSI, kendaraan_id: uOp.data?.kendaraan_id, request_id: 'req-op-1',
+    }, tokenOperator);
+    be.call('transactions.save', {
+      ...TRANSAKSI, kendaraan_id: uOwn.data?.kendaraan_id, request_id: 'req-own-1',
+    }, tokenOwner);
+
+    expect(be.call('transactions.list', {}, tokenOperator).data?.total).toBe(1);
+    expect(be.call('transactions.list', {}, tokenOwner).data?.total).toBe(1);
+    expect(be.call('transactions.list', {}, tokenAdmin).data?.total).toBe(2);
+    expect(be.call('transactions.list', { created_by: 'USR-003' }, tokenAdmin).data?.total).toBe(1);
+
+    // Data operator > 30 hari terhapus otomatis, sedangkan data owner & admin tetap aman.
+    const lewat31Hari = new Date(Date.now() - 31 * 24 * 3600 * 1000).toISOString();
+    const idxOpTrx = be.sheets.transaksi.findIndex((r) => r[15] === 'USR-002');
+    const idxOwnTrx = be.sheets.transaksi.findIndex((r) => r[15] === 'USR-003');
+    be.sheets.transaksi[idxOpTrx][16] = lewat31Hari;
+    be.sheets.transaksi[idxOwnTrx][16] = lewat31Hari;
+
+    const bersih = be.ctx.cleanupDrafts();
+    expect(bersih.operator_transaksi_dihapus).toBe(1);
+    expect(be.rows('transaksi')).toHaveLength(1);
+    expect(be.rows('transaksi')[0].created_by).toBe('USR-003');
+  });
+
+  it('mengelola user CRUD (tambah, ubah, nonaktifkan, hapus) hanya oleh admin', () => {
+    const tokenOwner = String(be.call('auth.login', { username: 'owner', password: 'Servis#Owner-2026' }).data?.sessionToken);
+
+    const ditolak = be.call('users.save', {
+      username: 'budi_op', nama: 'Budi', role: 'operator', status: 'Aktif', password: 'Password123',
+    }, tokenOwner);
+    expect(ditolak.ok).toBe(false);
+    expect(ditolak.error?.code).toBe('FORBIDDEN');
+
+    const tambah = be.call('users.save', {
+      username: 'budi_owner', nama: 'Budi Owner', role: 'owner', status: 'Aktif', password: 'Password123',
+    }, tokenAdmin);
+    expect(tambah.ok).toBe(true);
+    const idBaru = String(tambah.data?.user_id);
+    expect(idBaru).toMatch(/^USR-\d+$/);
+
+    const loginBaru = be.call('auth.login', { username: 'budi_owner', password: 'Password123' });
+    expect(loginBaru.ok).toBe(true);
+    expect(loginBaru.data?.user.role).toBe('owner');
+
+    const ubah = be.call('users.save', {
+      user_id: idBaru, username: 'budi_owner', nama: 'Budi Diubah', role: 'operator', status: 'Tidak Aktif', password: '',
+    }, tokenAdmin);
+    expect(ubah.ok).toBe(true);
+    expect(ubah.data?.nama).toBe('Budi Diubah');
+    expect(ubah.data?.status).toBe('Tidak Aktif');
+
+    const hapus = be.call('users.delete', { user_id: idBaru }, tokenAdmin);
+    expect(hapus.ok).toBe(true);
+    expect(be.rows('users').some((u) => u.user_id === idBaru)).toBe(false);
   });
 });

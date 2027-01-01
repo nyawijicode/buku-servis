@@ -4,7 +4,7 @@ import { bacaFilter, filterAktif, keFilterParams, tulisFilter, type UrlFilters }
 describe('filter URL', () => {
   it('memakai semua periode bila tidak ada parameter', () => {
     const f = bacaFilter(new URLSearchParams());
-    expect(f).toEqual({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', page: 1 });
+    expect(f).toEqual({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', user: '', page: 1 });
     expect(filterAktif(f)).toBe(false);
   });
 
@@ -15,6 +15,7 @@ describe('filter URL', () => {
       sampai: '2026-12-31',
       jenis: 'Motor',
       kategori: 'KTG-01',
+      user: 'USR-002',
       page: 2,
     };
     const f = bacaFilter(new URLSearchParams(tulisFilter(asli)));
@@ -26,6 +27,7 @@ describe('filter URL', () => {
       sampai: '2026-12-31',
       jenis: 'Motor',
       kategori_id: 'KTG-01',
+      created_by: 'USR-002',
     });
   });
 

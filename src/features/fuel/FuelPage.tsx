@@ -12,7 +12,7 @@ import { pakaiToast } from '../../components/Toast';
 import { ApiError, rpc } from '../../lib/api';
 import { formatAngka, formatDate, formatRupiah, periodeLabel } from '../../lib/format';
 import { Draggable, gsap, reducedMotion, useGSAP } from '../../lib/motion';
-import type { AuthMe, FuelConfig, FuelListResult, FuelLogDetail, Vehicle } from '../../lib/types';
+import type { AuthMe, FuelConfig, FuelListResult, FuelLogDetail, UserSummary, Vehicle } from '../../lib/types';
 import { FuelConfigSheet } from './FuelConfigSheet';
 import { FuelDetailSheet } from './FuelDetailSheet';
 import {
@@ -43,15 +43,22 @@ export function FuelPage() {
   const kendaraan = useQuery({ queryKey: ['vehicles'], queryFn: () => rpc<Vehicle[]>('vehicles.list') });
   const bbmConfig = useQuery({ queryKey: ['fuel', 'config'], queryFn: () => rpc<FuelConfig[]>('fuel.configList') });
   const me = useQuery({ queryKey: ['me'], queryFn: () => rpc<AuthMe>('auth.me') });
+  const isAdmin = me.data?.user.role === 'admin';
+  const daftarUsers = useQuery({
+    queryKey: ['users', 'list'],
+    queryFn: () => rpc<UserSummary[]>('users.list'),
+    enabled: isAdmin,
+  });
 
   const daftar = useQuery({
-    queryKey: ['fuel', 'list', f.unit, f.dari, f.sampai, f.jenis, f.jenisBbm, f.page],
+    queryKey: ['fuel', 'list', f.unit, f.dari, f.sampai, f.jenis, f.jenisBbm, f.user, f.page],
     queryFn: () => rpc<FuelListResult>('fuel.list', {
       kendaraan_ids: f.unit,
       dari: f.dari,
       sampai: f.sampai,
       jenis: f.jenis,
       jenis_bbm: f.jenisBbm,
+      created_by: f.user || undefined,
       page: f.page,
       pageSize: HALAMAN,
     }),
@@ -63,7 +70,7 @@ export function FuelPage() {
   };
 
   const hapusFilter = () => {
-    ubahFilter({ unit: [], dari: '', sampai: '', jenis: '', jenisBbm: '', page: 1 });
+    ubahFilter({ unit: [], dari: '', sampai: '', jenis: '', jenisBbm: '', user: '', page: 1 });
   };
 
   useEffect(() => {
@@ -164,9 +171,13 @@ export function FuelPage() {
           <CalendarDays size={16} aria-hidden="true" />
           {periodeLabel(f.dari, f.sampai)} <ChevronDown size={15} aria-hidden="true" />
         </button>
-        {(f.jenis || f.jenisBbm) && (
+        {(f.jenis || f.jenisBbm || f.user) && (
           <button type="button" className={`${styles.pemicu} ${styles.pemicuAktif}`} onClick={() => setPanelFilter(true)}>
-            {[f.jenis, f.jenisBbm].filter(Boolean).join(' · ')}
+            {[
+              f.jenis,
+              f.jenisBbm,
+              (daftarUsers.data || []).find((u) => u.user_id === f.user)?.nama,
+            ].filter(Boolean).join(' · ')}
           </button>
         )}
         {adaFilter && (
@@ -363,6 +374,7 @@ export function FuelPage() {
         filter={f}
         kendaraan={kendaraan.data || []}
         konfigurasiBbm={bbmConfig.data || []}
+        users={isAdmin ? (daftarUsers.data || []) : undefined}
         padaUbah={ubahFilter}
         padaHapus={hapusFilter}
         padaTutup={() => setPanelFilter(false)}

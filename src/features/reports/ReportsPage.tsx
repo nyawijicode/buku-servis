@@ -9,7 +9,7 @@ import { ApiError, rpc } from '../../lib/api';
 import { bacaFilter, filterAktif, keFilterParams, tulisFilter, type UrlFilters } from '../../lib/filters';
 import { formatRupiah, periodeLabel } from '../../lib/format';
 import { gsap, reducedMotion, useGSAP } from '../../lib/motion';
-import type { AuthMe, Category, ReportSummary, Vehicle } from '../../lib/types';
+import type { AuthMe, Category, ReportSummary, UserSummary, Vehicle } from '../../lib/types';
 import { FilterSheet } from '../transactions/FilterSheet';
 import { CetakPdfDialog } from './CetakPdf';
 import styles from './ReportsPage.module.css';
@@ -25,8 +25,14 @@ export function ReportsPage() {
   const kendaraan = useQuery({ queryKey: ['vehicles'], queryFn: () => rpc<Vehicle[]>('vehicles.list') });
   const kategori = useQuery({ queryKey: ['categories'], queryFn: () => rpc<Category[]>('categories.list') });
   const me = useQuery({ queryKey: ['me'], queryFn: () => rpc<AuthMe>('auth.me') });
+  const isAdmin = me.data?.user.role === 'admin';
+  const daftarUsers = useQuery({
+    queryKey: ['users', 'list'],
+    queryFn: () => rpc<UserSummary[]>('users.list'),
+    enabled: isAdmin,
+  });
   const ringkasan = useQuery({
-    queryKey: ['reports', 'summary', f.unit, f.dari, f.sampai, f.jenis, f.kategori],
+    queryKey: ['reports', 'summary', f.unit, f.dari, f.sampai, f.jenis, f.kategori, f.user],
     queryFn: () => rpc<ReportSummary>('reports.summary', keFilterParams(f)),
   });
 
@@ -44,7 +50,7 @@ export function ReportsPage() {
     setParams(tulisFilter({ ...f, ...perubahan, page: 1 }));
   };
   const hapusFilter = () => {
-    setParams(tulisFilter({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', page: 1 }));
+    setParams(tulisFilter({ unit: [], dari: '', sampai: '', jenis: '', kategori: '', user: '', page: 1 }));
   };
 
   const adaFilter = filterAktif(f);
@@ -72,6 +78,12 @@ export function ReportsPage() {
           <CalendarDays size={16} aria-hidden="true" />
           {periodeLabel(f.dari, f.sampai)} <ChevronDown size={15} aria-hidden="true" />
         </button>
+        {f.user && (
+          <button type="button" className={`${styles.pemicu} ${styles.pemicuAktif}`}
+            onClick={() => setPanelFilter(true)}>
+            {(daftarUsers.data || []).find((u) => u.user_id === f.user)?.nama || 'User'}
+          </button>
+        )}
         {adaFilter && <Button varian="ghost" ukuran="small" onClick={hapusFilter}>Hapus filter</Button>}
       </div>
 
@@ -156,6 +168,7 @@ export function ReportsPage() {
         filter={f}
         kendaraan={kendaraan.data || []}
         kategori={kategori.data || []}
+        users={isAdmin ? (daftarUsers.data || []) : undefined}
         padaUbah={ubahFilter}
         padaHapus={hapusFilter}
         padaTutup={() => setPanelFilter(false)}

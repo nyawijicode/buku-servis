@@ -2,7 +2,7 @@ import { Button } from '../../components/Button';
 import { ChipPlat } from '../../components/ChipPlat';
 import { Field, SelectInput, TextInput } from '../../components/Field';
 import { Sheet } from '../../components/Sheet';
-import type { FuelConfig, Vehicle } from '../../lib/types';
+import type { FuelConfig, UserSummary, Vehicle } from '../../lib/types';
 import styles from '../transactions/FilterSheet.module.css';
 
 export interface FuelUrlFilters {
@@ -11,6 +11,7 @@ export interface FuelUrlFilters {
   sampai: string;
   jenis: string;
   jenisBbm: string;
+  user: string;
   page: number;
 }
 
@@ -21,6 +22,7 @@ export function bacaFuelFilter(search: URLSearchParams): FuelUrlFilters {
     sampai: search.get('sampai') || '',
     jenis: search.get('jenis') || '',
     jenisBbm: search.get('bbm') || '',
+    user: search.get('user') || '',
     page: Math.max(1, Number(search.get('page')) || 1),
   };
 }
@@ -32,12 +34,13 @@ export function tulisFuelFilter(f: FuelUrlFilters): string {
   if (f.sampai) p.set('sampai', f.sampai);
   if (f.jenis) p.set('jenis', f.jenis);
   if (f.jenisBbm) p.set('bbm', f.jenisBbm);
+  if (f.user) p.set('user', f.user);
   if (f.page > 1) p.set('page', String(f.page));
   return p.toString();
 }
 
 export function fuelFilterAktif(f: FuelUrlFilters): boolean {
-  return Boolean(f.unit.length || f.dari || f.sampai || f.jenis || f.jenisBbm);
+  return Boolean(f.unit.length || f.dari || f.sampai || f.jenis || f.jenisBbm || f.user);
 }
 
 interface Props {
@@ -45,13 +48,14 @@ interface Props {
   filter: FuelUrlFilters;
   kendaraan: Vehicle[];
   konfigurasiBbm: FuelConfig[];
+  users?: UserSummary[];
   padaUbah: (perubahan: Partial<FuelUrlFilters>) => void;
   padaHapus: () => void;
   padaTutup: () => void;
 }
 
 export function FuelFilterSheet({
-  buka, filter, kendaraan, konfigurasiBbm, padaUbah, padaHapus, padaTutup,
+  buka, filter, kendaraan, konfigurasiBbm, users, padaUbah, padaHapus, padaTutup,
 }: Props) {
   return (
     <Sheet buka={buka} judul="Filter riwayat BBM" saatTutup={padaTutup}>
@@ -87,6 +91,18 @@ export function FuelFilterSheet({
             ))}
           </SelectInput>
         </Field>
+        {users && users.length > 0 && (
+          <Field label="Pembuat data (User)">
+            <SelectInput value={filter.user} onChange={(e) => padaUbah({ user: e.target.value })}>
+              <option value="">Semua user</option>
+              {users.map((u) => (
+                <option key={u.user_id} value={u.user_id}>
+                  {u.nama || u.username} ({u.role})
+                </option>
+              ))}
+            </SelectInput>
+          </Field>
+        )}
       </div>
       <Field label="Unit kendaraan">
         <div className={styles.daftarUnit}>

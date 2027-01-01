@@ -47,6 +47,17 @@ export const categorySchema = z.object({
 
 export type FormKategori = z.infer<typeof categorySchema>;
 
+export const userSchema = z.object({
+  username: z.string().trim().min(3, 'Username minimal 3 karakter').max(40)
+    .regex(/^[A-Za-z0-9_.-]+$/, 'Hanya huruf, angka, titik, garis bawah, atau hubung'),
+  nama: z.string().trim().min(1, 'Nama wajib diisi').max(80),
+  role: z.enum(['admin', 'owner', 'operator']),
+  status: z.enum(['Aktif', 'Tidak Aktif']),
+  password: z.string().max(80),
+});
+
+export type FormUser = z.infer<typeof userSchema>;
+
 export const fuelLogSchema = z.object({
   kendaraan_id: z.string().min(1, 'Pilih unit kendaraan'),
   tanggal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Tanggal wajib diisi'),

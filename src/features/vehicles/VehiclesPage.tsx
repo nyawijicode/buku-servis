@@ -13,7 +13,7 @@ import { pakaiToast } from '../../components/Toast';
 import { ApiError, rpc } from '../../lib/api';
 import { formatAngka, formatOdometer } from '../../lib/format';
 import { vehicleSchema, type FormUnit } from '../../lib/schemas';
-import type { FuelConfig, Vehicle } from '../../lib/types';
+import type { AuthMe, FuelConfig, UserSummary, Vehicle } from '../../lib/types';
 import styles from './VehiclesPage.module.css';
 
 const DEFAULT_BBM_OPSI = [
@@ -44,10 +44,19 @@ export function VehiclesPage() {
   const [sheetBuka, setSheetBuka] = useState(false);
   const [editUnit, setEditUnit] = useState<Vehicle | null>(null);
   const [konfirmasi, setKonfirmasi] = useState<Vehicle | null>(null);
+  const [filterUser, setFilterUser] = useState('');
+
+  const me = useQuery({ queryKey: ['me'], queryFn: () => rpc<AuthMe>('auth.me') });
+  const isAdmin = me.data?.user.role === 'admin';
+  const daftarUsers = useQuery({
+    queryKey: ['users', 'list'],
+    queryFn: () => rpc<UserSummary[]>('users.list'),
+    enabled: isAdmin,
+  });
 
   const daftar = useQuery({
-    queryKey: ['vehicles'],
-    queryFn: () => rpc<Vehicle[]>('vehicles.list'),
+    queryKey: ['vehicles', filterUser],
+    queryFn: () => rpc<Vehicle[]>('vehicles.list', filterUser ? { created_by: filterUser } : {}),
   });
   const bbmConfig = useQuery({
     queryKey: ['fuel', 'config'],
@@ -119,7 +128,24 @@ export function VehiclesPage() {
     <section>
       <div className={styles.kepala}>
         <h1>Unit kendaraan</h1>
-        <Button onClick={bukaTambah}><Plus size={18} aria-hidden="true" /> Tambah unit</Button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          {isAdmin && daftarUsers.data && (
+            <SelectInput
+              aria-label="Filter user pemilik unit"
+              value={filterUser}
+              onChange={(e) => setFilterUser(e.target.value)}
+              style={{ width: 'auto', minWidth: 160 }}
+            >
+              <option value="">Semua user</option>
+              {daftarUsers.data.map((u) => (
+                <option key={u.user_id} value={u.user_id}>
+                  {u.nama || u.username} ({u.role})
+                </option>
+              ))}
+            </SelectInput>
+          )}
+          <Button onClick={bukaTambah}><Plus size={18} aria-hidden="true" /> Tambah unit</Button>
+        </div>
       </div>
 
       {daftar.isPending && <SkeletonList jumlah={4} />}

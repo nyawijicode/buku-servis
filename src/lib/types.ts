@@ -1,4 +1,15 @@
-export type Role = 'admin' | 'operator';
+export type Role = 'admin' | 'owner' | 'operator';
+
+export interface UserSummary {
+  user_id: string;
+  username: string;
+  nama: string;
+  role: Role;
+  status: StatusAktif;
+  terakhir_login?: string;
+  created_at?: string;
+  butuh_aktivasi?: boolean;
+}
 export type JenisKendaraan = 'Motor' | 'Mobil';
 export type StatusAktif = 'Aktif' | 'Tidak Aktif';
 
@@ -26,6 +37,7 @@ export interface Vehicle {
   odometer_terakhir: number;
   status: StatusAktif;
   catatan: string;
+  created_by?: string;
   created_at: string;
   updated_at: string;
 }
@@ -189,6 +201,7 @@ export interface FilterParams {
   sampai: string;
   jenis: string;
   kategori_id: string;
+  created_by?: string;
 }
 
 export interface FuelConfig {

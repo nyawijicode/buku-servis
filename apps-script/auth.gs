@@ -199,6 +199,142 @@ function authMe_(ctx) {
   };
 }
 
+function usersList_(ctx) {
+  authRequireAdmin_(ctx);
+  var t = readTable_('users');
+  return t.rows.map(function (r) {
+    return {
+      user_id: String(r.user_id || ''),
+      username: String(r.username || ''),
+      nama: String(r.nama || ''),
+      role: String(r.role || 'operator'),
+      status: String(r.status || 'Aktif'),
+      terakhir_login: String(r.terakhir_login || ''),
+      created_at: String(r.created_at || ''),
+      butuh_aktivasi: String(r.password_awal || '').length > 0
+    };
+  });
+}
+
+function hapusSesiUser_(userId) {
+  var sesi = readTable_('sessions');
+  for (var i = 0; i < sesi.rows.length; i++) {
+    if (String(sesi.rows[i].user_id || '') === userId) {
+      clearRow_('sessions', sesi.rowNumbers[i]);
+    }
+  }
+}
+
+function usersSave_(ctx, p) {
+  var sesi = authRequireAdmin_(ctx);
+  return withWriteLock_(function () {
+    var t = readTable_('users');
+    var id = String(p.user_id || '').trim();
+    var indeks = -1;
+    if (id) {
+      for (var i = 0; i < t.rows.length; i++) {
+        if (t.rows[i].user_id === id) indeks = i;
+      }
+    }
+    var baru = indeks === -1;
+    if (p.user_id && baru) apiFail_('NOT_FOUND', 'User tidak ditemukan.');
+
+    var username = validasiTeks_(p.username, 'Username', 40, true);
+    if (!/^[A-Za-z0-9_.-]{3,40}$/.test(username)) {
+      apiFail_('VALIDATION', 'Username 3-40 karakter (huruf, angka, titik, garis bawah, atau hubung).');
+    }
+    var nama = validasiTeks_(p.nama, 'Nama', 80, true);
+    var role = validasiTeks_(p.role, 'Role', 20, true);
+    if (['admin', 'owner', 'operator'].indexOf(role) === -1) {
+      apiFail_('VALIDATION', 'Role harus admin, owner, atau operator.');
+    }
+    var status = p.status === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif';
+
+    if (!baru && id === sesi.user.user_id && (status !== 'Aktif' || role !== 'admin')) {
+      apiFail_('VALIDATION', 'Tidak bisa menonaktifkan atau mengubah role akun sendiri.');
+    }
+
+    for (var j = 0; j < t.rows.length; j++) {
+      if (t.rows[j].user_id === id) continue;
+      if (String(t.rows[j].username || '').toLowerCase() === username.toLowerCase()) {
+        apiFail_('DUPLICATE', 'Username sudah digunakan.');
+      }
+    }
+
+    var password = p.password === undefined || p.password === null ? '' : String(p.password);
+    if (baru && password.length < 6) {
+      apiFail_('VALIDATION', 'Password awal minimal 6 karakter.');
+    }
+    if (!baru && password.length > 0 && password.length < 6) {
+      apiFail_('VALIDATION', 'Password baru minimal 6 karakter.');
+    }
+
+    var waktu = isoWaktu_(new Date());
+    var data = {
+      username: username,
+      nama: nama,
+      role: role,
+      status: status
+    };
+
+    if (baru) {
+      data.user_id = nextId_('users', 'user_id', 'USR-', 3);
+      data.password_awal = password;
+      data.password_hash = '';
+      data.salt = '';
+      data.terakhir_login = '';
+      data.created_at = waktu;
+      insertRowByHeader_('users', data);
+    } else {
+      if (password.length >= 6) {
+        data.password_awal = password;
+        data.password_hash = '';
+        data.salt = '';
+      }
+      writeRowByHeader_('users', t.rowNumbers[indeks], data);
+      data.user_id = id;
+      data.terakhir_login = String(t.rows[indeks].terakhir_login || '');
+      data.created_at = String(t.rows[indeks].created_at || '');
+      if (status !== 'Aktif' || password.length >= 6) {
+        hapusSesiUser_(id);
+      }
+    }
+
+    logAktivitas_(sesi, baru ? 'tambah_user' : 'ubah_user', 'users', data.user_id, username + ' (' + role + ')');
+    return {
+      user_id: data.user_id,
+      username: data.username,
+      nama: data.nama,
+      role: data.role,
+      status: data.status,
+      terakhir_login: data.terakhir_login,
+      created_at: data.created_at,
+      butuh_aktivasi: baru ? true : (password.length >= 6 || String(t.rows[indeks].password_awal || '').length > 0)
+    };
+  });
+}
+
+function usersDelete_(ctx, p) {
+  var sesi = authRequireAdmin_(ctx);
+  var id = validasiTeks_(p.user_id, 'User', 40, true);
+  if (id === sesi.user.user_id) {
+    apiFail_('VALIDATION', 'Tidak bisa menghapus akun yang sedang dipakai.');
+  }
+  return withWriteLock_(function () {
+    var t = readTable_('users');
+    for (var i = 0; i < t.rows.length; i++) {
+      if (t.rows[i].user_id === id) {
+        var username = String(t.rows[i].username || '');
+        hapusSesiUser_(id);
+        clearRow_('users', t.rowNumbers[i]);
+        logAktivitas_(sesi, 'hapus_user', 'users', id, username);
+        return { dihapus: true, user_id: id };
+      }
+    }
+    apiFail_('NOT_FOUND', 'User tidak ditemukan.');
+  });
+}
+
 // Jalankan manual dari editor Apps Script bila akun terkunci setelah 5 kali gagal login.
 function bersihkanLockoutLogin() {
   var cache = CacheService.getScriptCache();
